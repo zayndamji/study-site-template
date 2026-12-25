@@ -1,0 +1,413 @@
+{
+  "name": "distributions",
+  "title": "Probability distributions",
+  "description": "Explore discrete and continuous distributions: change parameters, shade and compute probabilities and quantiles, overlay an approximation, draw random samples and compare with observed data.",
+  "category": "widgets",
+  "version": "1.0.0",
+  "requires": [],
+  "css": [
+    "distributions.css"
+  ],
+  "js": [
+    "distributions.js"
+  ],
+  "build": "build.py",
+  "options": {
+    "height": {
+      "default": 280,
+      "description": "Height of each chart in CSS pixels (a spec's \"height\" overrides it). The width follows the page column."
+    },
+    "view": {
+      "default": "density",
+      "description": "First view: \"density\" (pmf or pdf), \"cdf\" or \"both\" (a spec's \"view\" overrides it)."
+    },
+    "digits": {
+      "default": 4,
+      "description": "Significant figures in readouts."
+    },
+    "locale": {
+      "default": "",
+      "description": "Locale for number formatting (e.g. \"en\"); empty = the reader's browser locale."
+    },
+    "variable": {
+      "default": "X",
+      "description": "Name of the random variable (a spec's \"variable\" overrides it)."
+    },
+    "rateForm": {
+      "default": "rate",
+      "description": "Default parameterisation of exponential and gamma when a spec gives neither: \"rate\" or \"scale\"."
+    },
+    "spreadForm": {
+      "default": "sd",
+      "description": "Default parameterisation of the normal when a spec gives neither: \"sd\" or \"variance\"."
+    },
+    "geometricConvention": {
+      "default": "trials",
+      "description": "What a geometric variable counts: \"trials\" up to the first success (1, 2, …) or \"failures\" before it (0, 1, …)."
+    },
+    "negativeBinomialConvention": {
+      "default": "failures",
+      "description": "What a negative binomial variable counts: \"failures\" before the r-th success (0, 1, …) or \"trials\" up to it (r, r+1, …)."
+    },
+    "sampling": {
+      "default": true,
+      "description": "Offer the sampling panel (a spec's \"sampling\": false hides it)."
+    },
+    "sampleSize": {
+      "default": 200,
+      "description": "Default number of draws per press."
+    },
+    "seed": {
+      "default": 1,
+      "description": "Default random seed; the same seed gives the same draws."
+    },
+    "maxSamples": {
+      "default": 100000,
+      "description": "Most sample values kept in the histogram."
+    },
+    "maxMeanOf": {
+      "default": 1000,
+      "description": "Largest number of draws averaged into one mean."
+    },
+    "maxDraws": {
+      "default": 2000000,
+      "description": "Most random draws one press may make (draws × averaged)."
+    },
+    "names": {
+      "default": {},
+      "description": "Display names of distributions, by key, e.g. {\"t\": \"t distribution\"}."
+    },
+    "paramNames": {
+      "default": {},
+      "description": "Display names (symbols) of parameters, by key, e.g. {\"rate\": \"β\", \"mean\": \"m\"}. A spec's \"paramLabels\" wins."
+    },
+    "presetsLabel": {
+      "default": "Examples",
+      "description": "Accessible name of the preset buttons."
+    },
+    "sliderLabel": {
+      "default": "{param} slider",
+      "description": "Accessible name of a parameter slider."
+    },
+    "queryLabel": {
+      "default": "Question",
+      "description": "Label of the query menu."
+    },
+    "query_le": {
+      "default": "P({x} ≤ a)",
+      "description": "Menu entry: at most a."
+    },
+    "query_lt": {
+      "default": "P({x} < a)",
+      "description": "Menu entry: below a."
+    },
+    "query_ge": {
+      "default": "P({x} ≥ a)",
+      "description": "Menu entry: at least a."
+    },
+    "query_gt": {
+      "default": "P({x} > a)",
+      "description": "Menu entry: above a."
+    },
+    "query_between": {
+      "default": "P(a ≤ {x} ≤ b)",
+      "description": "Menu entry: between a and b."
+    },
+    "query_quantile": {
+      "default": "Quantile: find x from p",
+      "description": "Menu entry: inverse question."
+    },
+    "query_none": {
+      "default": "No shading",
+      "description": "Menu entry: show no probability."
+    },
+    "aLabel": {
+      "default": "a",
+      "description": "Label of the first bound."
+    },
+    "bLabel": {
+      "default": "b",
+      "description": "Label of the second bound."
+    },
+    "pLabel": {
+      "default": "p (0 to 1)",
+      "description": "Label of the quantile probability."
+    },
+    "prob_le": {
+      "default": "P({x} ≤ {a}) =",
+      "description": "Result label: at most a."
+    },
+    "prob_lt": {
+      "default": "P({x} < {a}) =",
+      "description": "Result label: below a."
+    },
+    "prob_ge": {
+      "default": "P({x} ≥ {a}) =",
+      "description": "Result label: at least a."
+    },
+    "prob_gt": {
+      "default": "P({x} > {a}) =",
+      "description": "Result label: above a."
+    },
+    "prob_between": {
+      "default": "P({a} ≤ {x} ≤ {b}) =",
+      "description": "Result label: between a and b."
+    },
+    "quantileResult": {
+      "default": "Smallest q with P({x} ≤ q) ≥ {p}:",
+      "description": "Result label of the quantile mode."
+    },
+    "quantileCheck": {
+      "default": "P({x} ≤ {a}) = {p}",
+      "description": "Line under a discrete quantile."
+    },
+    "compareQuantile": {
+      "default": "{name} quantile: {v}",
+      "description": "Comparison line in quantile mode."
+    },
+    "compareResult": {
+      "default": "{name}: {v} (differs by {diff})",
+      "description": "Comparison line under a probability."
+    },
+    "compareCorrected": {
+      "default": "{name}, with continuity correction: {v} (differs by {diff})",
+      "description": "Comparison line when the continuity correction is applied."
+    },
+    "continuityLabel": {
+      "default": "Continuity correction for the comparison (move each end by ½)",
+      "description": "Checkbox shown when a discrete distribution is compared with a continuous one."
+    },
+    "sampleShare": {
+      "default": "Share of the samples in this region: {v}",
+      "description": "Line under a probability once samples exist."
+    },
+    "viewLabel": {
+      "default": "Chart",
+      "description": "Accessible name of the view buttons."
+    },
+    "viewPmf": {
+      "default": "PMF",
+      "description": "Button: probability mass function."
+    },
+    "viewPdf": {
+      "default": "PDF",
+      "description": "Button: probability density function."
+    },
+    "viewCdf": {
+      "default": "CDF",
+      "description": "Button: cumulative distribution function."
+    },
+    "viewBoth": {
+      "default": "Both",
+      "description": "Button: both charts."
+    },
+    "pmfAxis": {
+      "default": "probability",
+      "description": "Axis title of the mass chart."
+    },
+    "pdfAxis": {
+      "default": "density",
+      "description": "Axis title of the density chart."
+    },
+    "cdfAxis": {
+      "default": "cumulative probability",
+      "description": "Axis title of the cumulative chart."
+    },
+    "densityChartLabel": {
+      "default": "Chart of {name}, {x} from {min} to {max}, mean {mean}, standard deviation {sd}.",
+      "description": "Accessible name of the mass or density chart."
+    },
+    "cdfChartLabel": {
+      "default": "Cumulative distribution of {name}, {x} from {min} to {max}.",
+      "description": "Accessible name of the cumulative chart."
+    },
+    "meanMark": {
+      "default": "mean {v}",
+      "description": "Text at the mean marker ({x} is the variable)."
+    },
+    "meanName": {
+      "default": "mean of {x}",
+      "description": "Name of the sample mean."
+    },
+    "legendLabel": {
+      "default": "Legend",
+      "description": "Accessible name of the legend."
+    },
+    "legendRegion": {
+      "default": "asked region",
+      "description": "Legend entry for the shaded region."
+    },
+    "legendSamples": {
+      "default": "samples",
+      "description": "Legend entry for sampled values."
+    },
+    "legendMeans": {
+      "default": "means of {k} draws",
+      "description": "Legend entry for sampled means."
+    },
+    "legendNormalLimit": {
+      "default": "normal approximation of the mean",
+      "description": "Legend entry for the curve in mean mode."
+    },
+    "cursorLabel": {
+      "default": "Read off at {x}",
+      "description": "Label of the cursor slider."
+    },
+    "cursorDiscrete": {
+      "default": "At {v}: P({X} = {v}) = {d}, P({X} ≤ {v}) = {cdf}, P({X} ≥ {v}) = {sf}",
+      "description": "Readout under the cursor, discrete."
+    },
+    "cursorContinuous": {
+      "default": "At {v}: density {d}, P({X} ≤ {v}) = {cdf}, P({X} ≥ {v}) = {sf}",
+      "description": "Readout under the cursor, continuous."
+    },
+    "cursorBare": {
+      "default": "At {v}",
+      "description": "Readout when there is no theoretical curve."
+    },
+    "meanLabel": {
+      "default": "Mean",
+      "description": "Statistics label."
+    },
+    "varianceLabel": {
+      "default": "Variance",
+      "description": "Statistics label."
+    },
+    "sdLabel": {
+      "default": "Standard deviation",
+      "description": "Statistics label."
+    },
+    "supportLabel": {
+      "default": "Possible values",
+      "description": "Statistics label."
+    },
+    "undefinedValue": {
+      "default": "undefined",
+      "description": "Shown where a mean or variance does not exist."
+    },
+    "conventionTrials": {
+      "default": "counts trials, including the successful ones",
+      "description": "Note after a geometric or negative binomial that counts trials."
+    },
+    "conventionFailures": {
+      "default": "counts failures before success",
+      "description": "Note after a geometric or negative binomial that counts failures."
+    },
+    "dataLabel": {
+      "default": "observed data",
+      "description": "Name of the observed data (a spec's data.label wins)."
+    },
+    "dataStatsLabel": {
+      "default": "{label}",
+      "description": "Statistics label of the observed data."
+    },
+    "statsValue": {
+      "default": "n = {n}, mean {mean}, sd {sd}",
+      "description": "Statistics of the observed data."
+    },
+    "samplingLabel": {
+      "default": "Draw random samples",
+      "description": "Heading that opens the sampling panel."
+    },
+    "sampleSizeLabel": {
+      "default": "Draws",
+      "description": "Label: how many values to draw."
+    },
+    "meanOfLabel": {
+      "default": "Average k draws (1 = none)",
+      "description": "Label: size of each averaged group."
+    },
+    "seedLabel": {
+      "default": "Seed",
+      "description": "Label of the random seed."
+    },
+    "drawLabel": {
+      "default": "Draw",
+      "description": "Button that draws samples (pressing again adds more)."
+    },
+    "clearLabel": {
+      "default": "Clear samples",
+      "description": "Button."
+    },
+    "sampleSummary": {
+      "default": "{n} samples: mean {mean} (theory {theoryMean}), sd {sd} (theory {theorySd})",
+      "description": "Summary after sampling."
+    },
+    "meansSummary": {
+      "default": "{n} means of {k} draws: average {mean} (theory {theoryMean}), sd {sd} (theory {theorySd})",
+      "description": "Summary after sampling means."
+    },
+    "errorName": {
+      "default": "Unknown distribution \"{name}\". Use one of: {names}.",
+      "description": "Error message."
+    },
+    "errorParams": {
+      "default": "Parameters must be an object.",
+      "description": "Error message."
+    },
+    "errorUnknownParam": {
+      "default": "Unknown parameter \"{param}\".",
+      "description": "Error message."
+    },
+    "errorBoth": {
+      "default": "Give \"{a}\" or \"{b}\", not both.",
+      "description": "Error message."
+    },
+    "errorNumber": {
+      "default": "{param} must be a number.",
+      "description": "Error message."
+    },
+    "errorInteger": {
+      "default": "{param} must be a whole number.",
+      "description": "Error message."
+    },
+    "errorAbove": {
+      "default": "{param} must be greater than {min}.",
+      "description": "Error message."
+    },
+    "errorAtLeast": {
+      "default": "{param} must be at least {min}.",
+      "description": "Error message."
+    },
+    "errorAtMost": {
+      "default": "{param} must be at most {max}.",
+      "description": "Error message."
+    },
+    "errorRange": {
+      "default": "{param} must be from {min} to {max}.",
+      "description": "Error message."
+    },
+    "errorOrder": {
+      "default": "{a} must be less than {b}.",
+      "description": "Error message."
+    },
+    "errorNotAbove": {
+      "default": "{a} must not be greater than {b}.",
+      "description": "Error message."
+    },
+    "errorProbability": {
+      "default": "p must be from 0 to 1.",
+      "description": "Error message."
+    },
+    "errorDraws": {
+      "default": "Too many draws at once: keep draws × averaged at or below {max}.",
+      "description": "Error message."
+    },
+    "errorTableValues": {
+      "default": "A table needs a non-empty list of numbers in \"values\".",
+      "description": "Error message."
+    },
+    "errorTableDistinct": {
+      "default": "A table's \"values\" must be distinct.",
+      "description": "Error message."
+    },
+    "errorTableProbs": {
+      "default": "A table needs one non-negative number per value in \"probs\" or \"weights\".",
+      "description": "Error message."
+    },
+    "errorTableSum": {
+      "default": "A table's \"probs\" must add up to 1 (they add up to {sum}).",
+      "description": "Error message."
+    }
+  }
+}

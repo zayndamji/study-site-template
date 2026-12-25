@@ -1,0 +1,335 @@
+<section class="note" id="arrivals">
+  <h2><span class="n">01</span> Calls arriving at a help line</h2>
+  <p>Counts in a fixed time are often modelled as Poisson, and the gaps between events as exponential.</p>
+<div class="widget dist-explorer" id="dist-calls">
+  <div class="lbl">Try it · Calls in one hour</div>
+  <p class="how">Change the average rate, ask for a probability, or pick an example.</p>
+  <script type="application/json">
+{
+ "story": "A help line receives calls at random, on average a few per hour.",
+ "xLabel": "calls in an hour",
+ "dist": {
+  "name": "poisson",
+  "params": {
+   "lambda": 4
+  },
+  "paramLabels": {
+   "lambda": "average per hour (λ)"
+  },
+  "sliders": {
+   "lambda": {
+    "min": 0.5,
+    "max": 20,
+    "step": 0.5
+   }
+  }
+ },
+ "query": {
+  "type": "ge",
+  "a": 7
+ },
+ "sampling": {
+  "n": 200,
+  "seed": 7
+ },
+ "data": {
+  "label": "calls logged per hour",
+  "values": [
+   3,
+   5,
+   2,
+   4,
+   6,
+   4,
+   1,
+   3,
+   7,
+   4,
+   5,
+   3,
+   2,
+   6,
+   4,
+   5,
+   4,
+   3,
+   8,
+   2
+  ]
+ },
+ "presets": [
+  {
+   "label": "Quiet night",
+   "params": {
+    "lambda": 1
+   },
+   "query": {
+    "type": "le",
+    "a": 0
+   },
+   "note": "With one call per hour on average, more than a third of hours have none."
+  },
+  {
+   "label": "Busy day",
+   "params": {
+    "lambda": 12
+   },
+   "query": {
+    "type": "between",
+    "a": 8,
+    "b": 16
+   },
+   "note": "At higher rates the shape looks close to a bell."
+  }
+ ]
+}
+  </script>
+</div>
+<div class="widget dist-explorer" id="dist-wait">
+  <div class="lbl">Try it · Waiting for the next call</div>
+  <p class="how">Read the chance of waiting longer than a given time, or switch to the quantile question.</p>
+  <script type="application/json">
+{
+ "story": "The same help line: how long until the next call?",
+ "xLabel": "minutes until the next call",
+ "variable": "T",
+ "dist": {
+  "name": "exponential",
+  "params": {
+   "scale": 15
+  },
+  "paramLabels": {
+   "scale": "mean wait in minutes (θ)"
+  },
+  "sliders": {
+   "scale": {
+    "min": 1,
+    "max": 60,
+    "step": 1
+   }
+  }
+ },
+ "query": {
+  "type": "gt",
+  "a": 30
+ },
+ "view": "both"
+}
+  </script>
+</div>
+</section>
+<section class="note" id="measurement">
+  <h2><span class="n">02</span> Measurement error</h2>
+  <p>Repeated readings of the same length scatter around the true value.</p>
+<div class="widget dist-explorer" id="dist-error">
+  <div class="lbl">Try it · Error of one reading</div>
+  <p class="how">Averaging several readings narrows the spread: set the group size in the sampling panel and draw.</p>
+  <script type="application/json">
+{
+ "story": "A gauge reads with random error, in tenths of a millimetre.",
+ "xLabel": "error (0.1 mm)",
+ "variable": "E",
+ "dist": {
+  "name": "normal",
+  "params": {
+   "mean": 0,
+   "sd": 2
+  }
+ },
+ "query": {
+  "type": "between",
+  "a": -3,
+  "b": 3
+ },
+ "sampling": {
+  "n": 500,
+  "meanOf": 1,
+  "seed": 11
+ },
+ "presets": [
+  {
+   "label": "Worn gauge",
+   "params": {
+    "mean": 1,
+    "sd": 3
+   },
+   "note": "A biased, noisier gauge: the centre moves and the curve flattens."
+  }
+ ]
+}
+  </script>
+</div>
+<div class="widget dist-explorer" id="dist-t">
+  <div class="lbl">Try it · Small-sample allowance</div>
+  <p class="how">The t curve has heavier tails than the normal; raise the degrees of freedom and watch the gap close.</p>
+  <script type="application/json">
+{
+ "xLabel": "standardised error",
+ "variable": "T",
+ "dist": {
+  "name": "t",
+  "params": {
+   "df": 3
+  }
+ },
+ "compare": {
+  "name": "normal",
+  "params": {
+   "mean": 0,
+   "sd": 1
+  },
+  "label": "standard normal"
+ },
+ "query": {
+  "type": "quantile",
+  "p": 0.975
+ },
+ "x": [
+  -5,
+  5
+ ],
+ "sampling": false
+}
+  </script>
+</div>
+</section>
+<section class="note" id="scores">
+  <h2><span class="n">03</span> Guessing on a test</h2>
+  <p>Each question is right or wrong independently, so the number correct is binomial; for many questions a normal curve is close.</p>
+<div class="widget dist-explorer" id="dist-test">
+  <div class="lbl">Try it · Number of correct answers</div>
+  <p class="how">Toggle the continuity correction and compare the two probabilities.</p>
+  <script type="application/json">
+{
+ "story": "Forty multiple-choice questions, four options each, all guessed.",
+ "xLabel": "correct answers",
+ "dist": {
+  "name": "binomial",
+  "params": {
+   "n": 40,
+   "p": 0.25
+  },
+  "sliders": {
+   "n": {
+    "min": 5,
+    "max": 100,
+    "step": 1
+   }
+  }
+ },
+ "compare": {
+  "match": "normal",
+  "label": "normal approximation"
+ },
+ "query": {
+  "type": "ge",
+  "a": 15
+ }
+}
+  </script>
+</div>
+<div class="widget dist-explorer" id="dist-geom">
+  <div class="lbl">Try it · Attempts until the first success</div>
+  <p class="how">Geometric counts can start at one (the attempt that succeeds) or at zero (failures before it).</p>
+  <script type="application/json">
+{
+ "story": "Retake a short practice level until you pass it.",
+ "xLabel": "attempt that passes",
+ "dist": {
+  "name": "geometric",
+  "params": {
+   "p": 0.3
+  },
+  "convention": "trials"
+ },
+ "query": {
+  "type": "le",
+  "a": 3
+ }
+}
+  </script>
+</div>
+</section>
+<section class="note" id="quality">
+  <h2><span class="n">04</span> Defects in a batch</h2>
+  <p>Inspecting items without putting them back gives a hypergeometric count; for a large batch the binomial is close.</p>
+<div class="widget dist-explorer" id="dist-batch">
+  <div class="lbl">Try it · Faulty items in the sample</div>
+  <p class="how">Grow the batch while keeping the share of faulty items fixed to see the two agree.</p>
+  <script type="application/json">
+{
+ "story": "A batch of parts, some faulty; a handful are pulled out and tested.",
+ "xLabel": "faulty parts found",
+ "dist": {
+  "name": "hypergeometric",
+  "params": {
+   "N": 60,
+   "K": 9,
+   "n": 12
+  }
+ },
+ "compare": {
+  "name": "binomial",
+  "params": {
+   "n": 12,
+   "p": 0.15
+  },
+  "label": "with replacement"
+ },
+ "query": {
+  "type": "ge",
+  "a": 3
+ },
+ "presets": [
+  {
+   "label": "Large batch",
+   "params": {
+    "N": 600,
+    "K": 90
+   },
+   "note": "With 600 parts, removing 12 barely changes the share left."
+  }
+ ]
+}
+  </script>
+</div>
+<div class="widget dist-explorer" id="dist-table">
+  <div class="lbl">Try it · A supplier mix</div>
+  <p class="how">A custom table of outcomes and their probabilities.</p>
+  <script type="application/json">
+{
+ "xLabel": "delivery delay (days)",
+ "variable": "D",
+ "dist": {
+  "name": "table",
+  "params": {
+   "values": [
+    0,
+    1,
+    2,
+    5,
+    10
+   ],
+   "probs": [
+    0.55,
+    0.2,
+    0.12,
+    0.09,
+    0.04
+   ]
+  }
+ },
+ "query": {
+  "type": "gt",
+  "a": 1
+ },
+ "view": "both",
+ "sampling": {
+  "n": 30,
+  "meanOf": 20,
+  "seed": 3
+ }
+}
+  </script>
+</div>
+</section>

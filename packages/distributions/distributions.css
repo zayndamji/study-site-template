@@ -1,0 +1,85 @@
+/* distributions: probability distribution explorer.
+   Series differ by shape as well as colour: the region asked about is solid bars or a
+   filled area, the comparison is dashed (or diamonds), samples are dots or thin outlines,
+   observed data is a dotted outline. */
+.dist-explorer .dist-ui { min-width: 0; }
+.dist-explorer .dist-story { margin: 0 0 10px; }
+.dist-explorer .dist-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.dist-explorer .dist-note { margin: 8px 0 0; font-size: 0.95rem; color: var(--muted); }
+.dist-explorer .dist-note:empty, .dist-explorer .dist-error:empty, .dist-explorer .dist-read:empty { display: none; }
+.dist-explorer .dist-notation { margin: 12px 0 8px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.dist-explorer .dist-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 8px 18px; }
+.dist-explorer .dist-param { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
+.dist-explorer .dist-param .field { flex: 0 0 6.5rem; min-width: 0; }
+.dist-explorer .dist-param input[type="number"] { width: 100%; min-width: 0; }
+.dist-explorer input[type="range"] { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; accent-color: var(--term); }
+.dist-explorer input[aria-invalid="true"] { border-color: var(--bad); border-style: dashed; border-width: 2px; }
+.dist-explorer .dist-error { margin: 8px 0 0; color: var(--bad); font-size: 0.95rem; }
+.dist-explorer .dist-query { align-items: flex-end; }
+.dist-explorer .dist-query [hidden] { display: none; }
+.dist-explorer .dist-q input { width: 7rem; }
+.dist-explorer select { max-width: 100%; }
+.dist-explorer .dist-views { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.dist-explorer .dist-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dist-explorer .dist-result[hidden] { display: none; }
+.dist-explorer .dist-result .k { text-transform: none; letter-spacing: normal; }
+.dist-explorer .dist-value { font: 600 1.15rem var(--f-mono); }
+.dist-explorer .dist-sub { flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
+.dist-explorer .dist-check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 0.95rem; }
+.dist-explorer .dist-plots { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; min-width: 0; }
+
+.dist-explorer svg.dist-svg { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); touch-action: pan-y; cursor: crosshair; }
+.dist-svg text { font: 12px var(--f-math); fill: var(--muted); }
+.dist-svg text.dist-title { font-size: 13px; }
+.dist-svg .dist-grid { stroke: var(--rule); stroke-width: 1; }
+.dist-svg .dist-axis { stroke: var(--muted); stroke-width: 1.2; }
+.dist-svg .dist-bar { fill: var(--term); fill-opacity: 0.1; stroke: var(--term); stroke-width: 1.3; }
+.dist-svg .dist-bar.on { fill-opacity: 0.85; }
+.dist-svg .dist-bar.thin { stroke: none; fill-opacity: 0.35; }
+.dist-svg .dist-bar.thin.on { fill-opacity: 1; }
+.dist-svg .dist-area { fill: var(--term); fill-opacity: 0.28; stroke: none; }
+.dist-svg .dist-bound { fill: none; stroke: var(--term); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.dist-svg .dist-curve { fill: none; stroke: var(--term); stroke-width: 2.2; stroke-linejoin: round; }
+.dist-svg .dist-curve.cmp { stroke: var(--bad); stroke-dasharray: 7 5; }
+.dist-svg .dist-diamond { fill: var(--surface); stroke: var(--bad); stroke-width: 1.8; }
+.dist-svg .dist-hist { fill: var(--ok); fill-opacity: 0.14; stroke: var(--ok); stroke-width: 1.2; }
+.dist-svg .dist-freq { fill: var(--ok); stroke: var(--surface); stroke-width: 1; }
+.dist-svg .dist-data { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 2 3; }
+.dist-svg .dist-ecdf { fill: none; stroke: var(--ok); stroke-width: 1.6; }
+.dist-svg .dist-ecdf.data { stroke: var(--ink); stroke-dasharray: 2 3; }
+.dist-svg .dist-open { fill: var(--surface); stroke: var(--term); stroke-width: 1.5; }
+.dist-svg .dist-closed { fill: var(--term); stroke: var(--term); }
+.dist-svg .dist-mean { stroke: var(--ink); stroke-width: 1.3; stroke-dasharray: 8 3 2 3; }
+.dist-svg .dist-sd { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.dist-svg .dist-cur { stroke: var(--muted); stroke-width: 1; }
+
+.dist-explorer .dist-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; font-size: 0.85rem; color: var(--muted); }
+.dist-explorer .dist-legend li { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; }
+.dist-explorer .dist-key { flex: none; width: 16px; height: 0; border-top: 3px solid var(--term); }
+.dist-explorer .dist-key.cmp { border-top: 3px dashed var(--bad); }
+.dist-explorer .dist-key.bar, .dist-explorer .dist-key.on, .dist-explorer .dist-key.area, .dist-explorer .dist-key.hist, .dist-explorer .dist-key.data { height: 12px; width: 12px; box-sizing: border-box; border: 1.5px solid var(--term); }
+.dist-explorer .dist-key.on { background: var(--term); }
+.dist-explorer .dist-key.area { background: color-mix(in srgb, var(--term) 28%, transparent); border-style: dashed; }
+.dist-explorer .dist-key.hist { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.dist-explorer .dist-key.data { border: 1.5px dashed var(--ink); }
+.dist-explorer .dist-key.diamond { width: 9px; height: 9px; border: 1.8px solid var(--bad); transform: rotate(45deg); }
+.dist-explorer .dist-key.freq { width: 9px; height: 9px; border: 0; border-radius: 50%; background: var(--ok); }
+
+.dist-explorer .dist-cursor { display: flex; flex-direction: column; margin-top: 10px; }
+.dist-explorer .dist-read { margin: 4px 0 0; font-size: 0.95rem; overflow-wrap: anywhere; }
+.dist-explorer .dist-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 8px 14px; margin: 12px 0; }
+.dist-explorer .dist-stats div { min-width: 0; }
+.dist-explorer .dist-stats dt { font: 600 0.75rem var(--f-display); color: var(--muted); }
+.dist-explorer .dist-stats dd { margin: 0; font: 0.9rem var(--f-mono); overflow-wrap: anywhere; }
+.dist-explorer .dist-sampling > summary { cursor: pointer; font: 600 0.95rem var(--f-display); padding: 6px 0; }
+.dist-explorer .dist-sampling input { width: 7rem; }
+.dist-explorer .dist-sampling .controls { align-items: flex-end; }
+
+@media (max-width: 480px) {
+  .dist-explorer .dist-views { margin-left: 0; }
+}
+@media print {
+  .dist-explorer .dist-presets, .dist-explorer .dist-params, .dist-explorer .dist-query, .dist-explorer .dist-check,
+  .dist-explorer .dist-cursor, .dist-explorer .dist-read, .dist-explorer .dist-sampling { display: none; }
+  .dist-explorer svg.dist-svg { break-inside: avoid; }
+}
