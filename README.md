@@ -64,7 +64,7 @@ all come from the page list.
 | `plot-2d` | A coordinate-plane SVG widget with draggable handles |
 | `view-3d` | A rotatable 3D SVG viewer |
 | `state-machine` | State diagrams from a JSON spec and a step-by-step simulator |
-| `code-blocks` | Highlighted code listings with marked lines, line numbers and file-name captions |
+| `code-blocks` | Highlighted code listings in 24 languages, or your own, with marked lines, line numbers and file-name captions |
 | `memory-diagram` | Stack/heap pictures with pointer arrows, trees and arrays, and a code tracer that steps through them |
 | `recursion-explorer` | Steps through a recursive function as it runs: code, call stack, call tree, pending expression |
 | `ds-playground` | Playgrounds for data structures, with a counter of the work each operation does |

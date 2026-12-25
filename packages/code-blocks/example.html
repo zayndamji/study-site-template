@@ -2,9 +2,9 @@
   <h2><span class="n">01</span>A listing</h2>
   <p>The marked line is the one the next paragraph talks about.</p>
   <pre data-lang="cpp" data-mark="4" data-title="example.cpp" data-numbers="true">
-    #include &lt;iostream&gt;
+    #include &lt;cstdint&gt;
     // Add the numbers 1..n.
-    int total(int n) {
+    uint32_t total(uint32_t n) {
         if (n == 0) return 0;          // nothing left to add
         return n + total(n - 1);
     }
@@ -16,4 +16,70 @@
         return 0 if n == 0 else n + total(n - 1)
   </pre>
   <p>Inline code can be coloured too: <code data-lang="cpp">total(3)</code> returns <code data-lang="cpp">6</code>.</p>
+</section>
+
+<section class="note" id="machine">
+  <h2><span class="n">02</span>Close to the machine</h2>
+  <p>A disassembly keeps its address and byte columns. A wide one scrolls inside its own box.</p>
+  <pre data-lang="asm" data-mark="4" data-title="total.s">
+    0000000000001130 &lt;total&gt;:
+        1130:  85 ff                 test   %edi,%edi
+        1132:  74 10                 je     1144 &lt;total+0x14&gt;   # nothing left to add, so go to the end and hand back zero
+        1134:  b8 00 00 00 00        mov    $0x0,%eax
+  </pre>
+  <p>A terminal session colours the commands and leaves the output alone.</p>
+  <pre data-lang="console">
+    $ make total
+    cc -Wall -o total total.c
+    $ ./total 3
+    6
+  </pre>
+  <p>The same adder described as hardware:</p>
+  <pre data-lang="verilog">
+    module adder(input logic [7:0] a, b, output logic [7:0] sum);
+        assign sum = a + b;   // wraps at 8'hFF
+    endmodule
+  </pre>
+</section>
+
+<section class="note" id="data">
+  <h2><span class="n">03</span>Questions about data</h2>
+  <p>Which shelves of a small library are crowded?</p>
+  <pre data-lang="sql" data-mark="4">
+    SELECT shelf, COUNT(*) AS books
+    FROM catalogue
+    WHERE status = 'on shelf'
+    GROUP BY shelf
+    HAVING COUNT(*) > 40;   -- crowded shelves only
+  </pre>
+  <p>Summarising measured plant heights:</p>
+  <pre data-lang="r">
+    heights &lt;- c(12.5, 14.1, 9.8)   # centimetres
+    mean(heights)
+  </pre>
+  <p>A matrix and its transpose; the second quote starts a string.</p>
+  <pre data-lang="matlab">
+    A = [1 2; 3 4];
+    B = A';                 % transpose
+    disp('done');
+  </pre>
+</section>
+
+<section class="note" id="more">
+  <h2><span class="n">04</span>Changes and added languages</h2>
+  <pre data-lang="diff" data-title="recipe.txt">
+    @@ -1,3 +1,3 @@
+     Bread
+    -water: 300 ml
+    +water: 320 ml
+  </pre>
+  <p>A site can add its own notation with the <code>languages</code> option:</p>
+  <pre data-lang="pseudo">
+    procedure largest(list)
+        best = 0                      // values are never negative here
+        for each value in list do
+            if value > best then best = value
+        end
+        return best
+  </pre>
 </section>
