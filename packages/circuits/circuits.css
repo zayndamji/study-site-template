@@ -1,0 +1,63 @@
+/* circuits: schematics drawn in the text colour; state is shown by shape, line weight and
+   digits as well as colour. */
+.circ .circ-scroll { overflow-x: auto; margin: 8px 0; text-align: center; }
+.circ .circ-scroll:focus-visible { outline: 2px solid var(--term); outline-offset: 2px; }
+.circ svg.circ-svg { display: inline-block; height: auto; max-width: 100%; color: var(--ink); }
+.circ-svg .circ-s, .circ-svg .circ-wire { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.circ-svg .circ-body { fill: var(--surface); }
+.circ-svg .circ-heavy { stroke-width: 3.6; }
+.circ-svg .circ-dash { stroke-dasharray: 2 3; }
+.circ-svg .circ-fill, .circ-svg .circ-dot { fill: currentColor; stroke: none; }
+.circ-svg .circ-t { fill: var(--ink); stroke: none; font: 13px var(--f-mono); }
+.circ-svg .circ-val { fill: var(--muted); }
+.circ-svg .circ-node, .circ-svg .circ-mark { fill: var(--term); font-weight: 600; }
+.circ-svg path.circ-mark { fill: currentColor; }
+.circ-svg .circ-hit { fill: transparent; stroke: none; }
+
+.circ-svg .circ-c:focus { outline: none; }
+.circ-svg .circ-c:focus-visible .circ-hit { stroke: var(--term); stroke-width: 2; }
+.circ-svg .circ-c.circ-hl .circ-hit { fill: var(--term-soft); stroke: var(--term); stroke-width: 1.5; }
+.circ-svg .circ-c.circ-hl .circ-body { fill: var(--term-soft); }
+.circ-svg .circ-toggle { cursor: pointer; }
+.circ-svg .circ-wire.circ-hl { stroke: var(--term); stroke-width: 4; }
+.circ-svg .circ-dot.circ-hl { fill: var(--term); }
+.circ-svg .circ-lamp.circ-on .circ-glow { fill: var(--mark); }
+.circ-svg .circ-lamp.circ-on path:not(.circ-lead) { stroke: var(--mark-ink); }
+/* logic levels: 1 is heavier and accented, 0 is thin; every net also carries its digit */
+.circ-svg .circ-wire.circ-hi { stroke: var(--term); stroke-width: 3.2; }
+.circ-svg .circ-wire.circ-lo { stroke: var(--muted); }
+.circ-svg .circ-dot.circ-hi { fill: var(--term); }
+.circ-svg text.circ-bit { font-weight: 700; }
+.circ-svg text.circ-bit.circ-hi { fill: var(--term); }
+.circ-svg .circ-on .circ-io { fill: var(--term-soft); stroke: var(--term); stroke-width: 2.6; }
+
+.circ .circ-controls { align-items: flex-end; }
+.circ .circ-slider { flex: 1 1 11rem; }
+.circ .circ-slider input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--term); min-height: 30px; width: 100%; }
+.circ .circ-out { font: 600 0.85rem var(--f-mono); color: var(--ink); white-space: nowrap; }
+.circ .circ-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bad-soft); color: var(--ink); border: 1px solid var(--bad); }
+.circ .circ-msg::before { content: "⚠ "; color: var(--bad); }
+.circ .circ-readout .tablewrap { margin: 12px 0 0; }
+.circ .circ-readout .tablewrap:focus-visible { outline: 2px solid var(--term); }
+.circ table.circ-table { width: 100%; font-size: 0.92rem; }
+.circ table.circ-table caption { text-align: left; font: 600 0.75rem var(--f-mono); color: var(--muted); padding-bottom: 4px; }
+.circ table.circ-table th, .circ table.circ-table td { padding: 5px 8px; }
+/* names keep their own capitals */
+.circ table.circ-table th { text-transform: none; letter-spacing: normal; }
+.circ table.circ-table td { font-family: var(--f-mono); font-size: 0.84rem; white-space: nowrap; }
+.circ table.circ-table tbody tr:focus-visible { outline: 2px solid var(--term); outline-offset: -2px; }
+.circ table.circ-table tr.circ-hl > *, .circ table.circ-table tr.circ-current > * { background: var(--term-soft); }
+.circ table.circ-table tr.circ-current > * { font-weight: 700; }
+.circ .circ-now { display: inline-block; width: 1.2em; }
+.circ .circ-note { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (max-width: 500px) {
+  .circ table.circ-table th, .circ table.circ-table td { padding: 5px 4px; }
+  .circ table.circ-table td { white-space: normal; font-size: 0.78rem; }
+}
+@media print {
+  .circ .circ-controls, .circ .circ-note { display: none; }
+  .circ .circ-scroll { overflow: visible; }
+  .circ svg.circ-svg { min-width: 0 !important; }
+  .circ .circ-scroll, .circ .tablewrap { break-inside: avoid; }
+}

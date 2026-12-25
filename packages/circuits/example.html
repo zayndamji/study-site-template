@@ -1,0 +1,188 @@
+<section class="note" id="circ-light">
+  <h2><span class="n">01</span> A battery lamp with a dimmer</h2>
+  <p>A small light runs from a 6&nbsp;V battery. Press the switch (in the drawing or the button), then
+  change the series resistor and watch the current, the lamp's power and the meter reading.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Switch, dimmer and lamp</div>
+    <script type="application/json">
+    { "simulate": "dc", "sliders": ["B1", "R1"],
+      "components": [
+        { "type": "battery", "id": "B1", "from": [0, 0], "to": [0, 3], "value": 6 },
+        { "type": "switch", "id": "S1", "from": [0, 0], "to": [3, 0], "closed": false },
+        { "type": "resistor", "id": "R1", "from": [3, 0], "to": [6, 0], "value": 10, "min": 0, "max": 100 },
+        { "type": "meter", "id": "A1", "kind": "current", "from": [6, 0], "to": [8, 0] },
+        { "type": "lamp", "id": "L1", "from": [8, 0], "to": [8, 3], "value": 30 },
+        { "type": "wire", "from": [8, 3], "to": [0, 3] },
+        { "type": "ground", "at": [4, 3] }
+      ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-sensor">
+  <h2><span class="n">02</span> Reading a resistive sensor</h2>
+  <p>A thermistor and a fixed resistor divide the supply. The output voltage follows the sensor's
+  resistance, which here is set with its slider.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Sensor divider</div>
+    <script type="application/json">
+    { "simulate": "dc", "resistorStyle": "box",
+      "components": [
+        { "type": "voltage", "id": "VS", "from": [0, 0], "to": [0, 4], "value": 5 },
+        { "type": "wire", "from": [0, 0], "to": [4, 0] },
+        { "type": "resistor", "id": "Rf", "from": [4, 0], "to": [4, 2], "value": "10k" },
+        { "type": "resistor", "id": "Rt", "label": "Rt (sensor)", "from": [4, 2], "to": [4, 4], "value": "10k", "min": "1k", "max": "100k" },
+        { "type": "wire", "from": [4, 2], "to": [7, 2] },
+        { "type": "port", "id": "out", "label": "", "at": [7, 2] },
+        { "type": "wire", "from": [4, 4], "to": [0, 4] },
+        { "type": "ground", "at": [2, 4] }
+      ],
+      "nodes": [ { "at": [6, 2], "label": "Vout", "side": "top" } ],
+      "currents": [ { "on": "Rf", "label": "i" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-membrane">
+  <h2><span class="n">03</span> A cell membrane as a circuit</h2>
+  <p>A patch of membrane can be modelled as a capacitor beside two conductance branches, each with its
+  own battery. In the steady state the capacitor carries no current and the inside settles between the two
+  battery voltages, nearer the one with the lower resistance.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Two ion channels</div>
+    <script type="application/json">
+    { "simulate": "dc", "sliders": ["gK", "gNa"],
+      "components": [
+        { "type": "capacitor", "id": "Cm", "from": [0, 0], "to": [0, 4], "value": "100p" },
+        { "type": "resistor", "id": "gK", "label": "R(K)", "from": [3, 0], "to": [3, 2], "value": "100M" },
+        { "type": "battery", "id": "EK", "label": "E(K)", "cells": 1, "from": [3, 4], "to": [3, 2], "value": "90m" },
+        { "type": "resistor", "id": "gNa", "label": "R(Na)", "from": [7, 0], "to": [7, 2], "value": "1000M" },
+        { "type": "battery", "id": "ENa", "label": "E(Na)", "cells": 1, "from": [7, 2], "to": [7, 4], "value": "60m" },
+        { "type": "wire", "from": [0, 0], "to": [7, 0] },
+        { "type": "wire", "from": [0, 4], "to": [7, 4] },
+        { "type": "ground", "at": [5, 4] }
+      ],
+      "nodes": [ { "at": [1.5, 0], "label": "inside", "side": "top" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-opamp">
+  <h2><span class="n">04</span> Amplifying a small signal</h2>
+  <p>An ideal op-amp holds its two inputs at the same voltage, so the gain is set by the two resistors
+  alone: <span class="m">v<sub>out</sub> = −(R<sub>2</sub>/R<sub>1</sub>) v<sub>in</sub></span>.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Inverting amplifier</div>
+    <script type="application/json">
+    { "simulate": "dc",
+      "components": [
+        { "type": "voltage", "id": "Vin", "from": [0, 2], "to": [0, 5], "value": 0.5 },
+        { "type": "resistor", "id": "R1", "from": [0, 2], "to": [4, 2], "value": "1k" },
+        { "type": "opamp", "id": "U1", "at": [7, 3] },
+        { "type": "wire", "from": [4, 2], "to": [5, 2] },
+        { "type": "wire", "from": [4, 2], "to": [4, 0] },
+        { "type": "resistor", "id": "R2", "from": [4, 0], "to": [9, 0], "value": "8.2k" },
+        { "type": "wire", "from": [9, 0], "to": [9, 3] },
+        { "type": "wire", "from": [9, 3], "to": [10, 3] },
+        { "type": "port", "id": "out", "label": "", "at": [10, 3] },
+        { "type": "wire", "from": [5, 4], "to": [5, 5] },
+        { "type": "wire", "from": [5, 5], "to": [0, 5] },
+        { "type": "ground", "at": [2, 5] }
+      ],
+      "nodes": [ { "at": [9.5, 3], "label": "out" }, { "at": [1, 2], "label": "in" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-rc">
+  <h2><span class="n">05</span> Filtering out the fast part</h2>
+  <p>A resistor and a capacitor pass slow signals and weaken fast ones. Each voltage is a phasor: a size
+  and a phase angle. Move the frequency through the corner near 160&nbsp;Hz.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · RC low-pass filter</div>
+    <script type="application/json">
+    { "simulate": "ac", "frequency": 159.155,
+      "components": [
+        { "type": "voltage", "id": "V1", "kind": "ac", "from": [0, 0], "to": [0, 3], "value": 1 },
+        { "type": "resistor", "id": "R1", "from": [0, 0], "to": [4, 0], "value": "1k" },
+        { "type": "capacitor", "id": "C1", "from": [4, 0], "to": [4, 3], "value": "1u" },
+        { "type": "wire", "from": [4, 3], "to": [0, 3] },
+        { "type": "wire", "from": [4, 0], "to": [6, 0] },
+        { "type": "port", "id": "out", "label": "", "at": [6, 0] },
+        { "type": "ground", "at": [2, 3] }
+      ],
+      "nodes": [ { "at": [5, 0], "label": "out" } ],
+      "voltages": [ { "across": "C1", "label": "vC" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-alarm">
+  <h2><span class="n">06</span> A simple alarm rule</h2>
+  <p>The siren sounds when the system is armed and either the door or the window is open. Toggle the
+  inputs and follow the 0s and 1s along the wires.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Alarm logic</div>
+    <script type="application/json">
+    { "simulate": "logic",
+      "components": [
+        { "type": "input", "id": "door", "at": [0, 0] },
+        { "type": "input", "id": "window", "at": [0, 2] },
+        { "type": "input", "id": "armed", "at": [0, 5], "value": 1 },
+        { "type": "or", "id": "G1", "at": [3, 1] },
+        { "type": "wire", "from": [0, 0], "to": [1, 0] },
+        { "type": "wire", "from": [0, 2], "to": [1, 2] },
+        { "type": "and", "id": "G2", "at": [8, 2] },
+        { "type": "wire", "from": [5, 1], "to": [6, 1] },
+        { "type": "wire", "from": [0, 5], "via": [[6, 5]], "to": [6, 3] },
+        { "type": "wire", "from": [10, 2], "to": [11, 2] },
+        { "type": "output", "id": "siren", "at": [11, 2] }
+      ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-latch">
+  <h2><span class="n">07</span> Remembering a button press</h2>
+  <p>A D flip-flop copies its input to Q only at a clock step. Here the next value is “the button is
+  pressed, or Q is already 1, and reset is not held”, so a single press is remembered.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · A call-button memory</div>
+    <script type="application/json">
+    { "simulate": "logic", "gateStyle": "rectangular",
+      "components": [
+        { "type": "input", "id": "press", "at": [1, 0] },
+        { "type": "input", "id": "reset", "at": [1, 4] },
+        { "type": "or", "id": "G1", "at": [4, 1] },
+        { "type": "not", "id": "G2", "at": [4, 4] },
+        { "type": "and", "id": "G3", "at": [8, 2] },
+        { "type": "dff", "id": "F", "label": "Q", "at": [12, 3] },
+        { "type": "clock", "id": "clk", "at": [9, 4] },
+        { "type": "output", "id": "light", "at": [15, 2] },
+        { "type": "wire", "from": [1, 0], "to": [2, 0] },
+        { "type": "wire", "from": [1, 4], "to": [2, 4] },
+        { "type": "wire", "from": [6, 4], "to": [6, 3] },
+        { "type": "wire", "from": [9, 4], "to": [10, 4] },
+        { "type": "wire", "from": [14, 2], "to": [15, 2] },
+        { "type": "wire", "from": [14.5, 2], "via": [[14.5, -1], [1.5, -1], [1.5, 2]], "to": [2, 2] }
+      ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="circ-drawing">
+  <h2><span class="n">08</span> Drawing only: parts that are not linear</h2>
+  <p>Diodes and transistors can be drawn and annotated, but not simulated. Here a small control signal
+  switches a lamp-sized load through a transistor, and a diode indicator shows that power is on.</p>
+  <div class="widget circ">
+    <div class="lbl">Diagram · Transistor switch</div>
+    <script type="application/json">
+    { "components": [
+        { "type": "battery", "id": "B1", "from": [0, 0], "to": [0, 5], "value": 9 },
+        { "type": "wire", "from": [0, 0], "to": [7, 0] },
+        { "type": "resistor", "id": "R2", "from": [3, 0], "to": [3, 2], "value": "1k" },
+        { "type": "led", "id": "D1", "from": [3, 2], "to": [3, 5] },
+        { "type": "lamp", "id": "L1", "from": [7, 0], "to": [7, 2] },
+        { "type": "npn", "id": "Q1", "at": [7, 3] },
+        { "type": "resistor", "id": "R1", "from": [4, 3], "to": [6, 3], "value": "4.7k" },
+        { "type": "port", "id": "ctl", "label": "control", "at": [4, 3], "side": "left" },
+        { "type": "wire", "from": [7, 4], "to": [7, 5] },
+        { "type": "wire", "from": [7, 5], "to": [0, 5] },
+        { "type": "ground", "at": [5, 5] }
+      ] }
+    </script>
+  </div>
+</section>
