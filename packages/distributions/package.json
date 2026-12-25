@@ -385,6 +385,7 @@
       "default": "{a} must not be greater than {b}.",
       "description": "Error message."
     },
+    "errorQuery": { "default": "Unknown question \"{type}\". Use one of: {types}.", "description": "Error message: a loaded value named a question type that does not exist." },
     "errorProbability": {
       "default": "p must be from 0 to 1.",
       "description": "Error message."

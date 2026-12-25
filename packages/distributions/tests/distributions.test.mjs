@@ -201,3 +201,11 @@ test('validation and formatting', () => {
   assert.equal(D.format(3.2e-12), '3.2×10⁻¹²');
   assert.equal(D.format(0.123456), '0.1235');
 });
+
+test('a loaded value names parameters and the question, in any spelling', () => {
+  const read = (v) => JSON.parse(JSON.stringify(D.readLoad(v, ['a', 'b'])));
+  assert.deepEqual(read({ b: '8', a: 5, query: { type: 'le', a: 6 } }), { params: { a: 5, b: 8 }, query: { type: 'le', a: 6 } });
+  assert.deepEqual(read({ params: { a: 5 }, queryType: 'gt', queryA: '6.5' }), { params: { a: 5 }, query: { type: 'gt', a: 6.5 } });
+  assert.deepEqual(read({ queryP: 0.9 }), { params: {}, query: { p: 0.9 } });
+  assert.equal(D.readLoad({ other: 1 }, ['a']), null);
+});

@@ -116,6 +116,7 @@ seeded random samples (or means of k draws) as a histogram, and compare with obs
 | `errorRange` | `"{param} must be from {min} to {max}."` | Error message. |
 | `errorOrder` | `"{a} must be less than {b}."` | Error message. |
 | `errorNotAbove` | `"{a} must not be greater than {b}."` | Error message. |
+| `errorQuery` | `"Unknown question \"{type}\". Use one of: {types}."` | Error message. |
 | `errorProbability` | `"p must be from 0 to 1."` | Error message. |
 | `errorDraws` | `"Too many draws at once: keep draws × averaged at or below {max}."` | Error message. |
 | `errorTableValues` | `"A table needs a non-empty list of numbers in \"values\"."` | Error message. |
@@ -171,7 +172,23 @@ keys or names, parameters out of range and malformed queries, presets, compariso
 | `lognormal` | `meanlog`, `sdlog` of the logarithm (0, 1) |
 
 The parameter given in the spec (`rate` or `scale`, `sd` or `variance`) decides which one the reader sees.
-Number fields carry `name="<param>"`, so `Study.send(widget, {lambda: 6})` and preset rows can set them.
+## Loading a state from the page
+
+`Study.send`, `worked-examples` load buttons and preset rows can set parameters and the question together:
+
+```html
+<button class="btn" data-target="calls" data-load='{"lambda": 6, "query": {"type": "between", "a": 3, "b": 8}}'>Load</button>
+<button class="btn" data-target="calls" data-load-lambda="6" data-load-query-type="ge" data-load-query-a="9">Load</button>
+```
+
+Keys are parameter names (or `params: {…}`), and `query: {type, a, b, p}` or the flat `queryType`,
+`queryA`, `queryB`, `queryP` (the `name`s of the controls). What a value does not mention stays as it is.
+The whole state is applied at once, so the order of keys does not matter; an impossible one is reported in
+the widget and changes nothing further. A nested `query` needs the `load` event (keep the sending
+package's `eventName` at its default). Fields typed by hand are likewise read together: a uniform `a`
+above the old `b` is accepted once `b` follows.
+
+Labels in a spec are plain text: write symbols in Unicode (`λ`, `X̄`, `σ²`), as TeX is not typeset there.
 
 ## JavaScript API
 
@@ -187,6 +204,7 @@ Number fields carry `name="<param>"`, so `Study.send(widget, {lambda: 6})` and p
 | `histogram(values, lo, width, bins)` | `{counts, outside, bars: [{x0, x1, count, density}]}` |
 | `format(v, digits)` | number as shown in readouts |
 | `special` | `lgamma erf erfc gammaPQ betaPQ normalPQ normalQuantile` |
+| `readLoad(value, names)` | the `{params, query}` a loaded value asks for, or `null` |
 | `mount(element, spec?)` | builds the widget; returns `{state, dist, redraw}` |
 
 A mean or variance that does not exist is `NaN`; an infinite one is `Infinity`.

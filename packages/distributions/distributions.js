@@ -715,6 +715,23 @@
     try { return JSON.parse(sc.textContent); } catch (e) { console.error('[distributions] spec is not valid JSON', e); return null; }
   }
 
+  /**
+   * What a loaded value asks of an explorer with the parameters `names`: → { params, query } holding
+   * only what it mentions, or null when it mentions neither. Numbers may be written as text.
+   */
+  function readLoad(detail, names) {
+    const num = (v) => (typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
+    const params = {}, query = {};
+    const from = Object.assign({}, detail, isObj(detail.params) ? detail.params : {});
+    names.forEach((k) => { if (from[k] !== undefined) params[k] = num(from[k]); });
+    const q = isObj(detail.query) ? detail.query : {};
+    [['type', 'queryType'], ['a', 'queryA'], ['b', 'queryB'], ['p', 'queryP']].forEach(([k, flat]) => {
+      const v = q[k] !== undefined ? q[k] : detail[flat];
+      if (v !== undefined) query[k] = k === 'type' ? v : num(v);
+    });
+    return Object.keys(params).length || Object.keys(query).length ? { params, query } : null;
+  }
+
   /** "X ~ Poisson(λ = 4)". */
   function notation(d, variable) {
     const inner = d.name === 'table' ? '' : '(' + Object.keys(d.params).map((k) => paramName(k) + ' = ' + format(d.params[k])).join(', ') + ')';
@@ -846,8 +863,10 @@
       const range = h('input', { type: 'range', min, max, step, 'aria-label': t('sliderLabel', { param: label }) });
       const num = h('input', { type: 'number', name: key, step: rule.int ? 1 : 'any', inputmode: rule.int ? 'numeric' : 'decimal' });
       fields[key] = { range, num };
-      const apply = (value) => {
-        const next = Object.assign({}, st.params, { [key]: value });
+      const apply = () => {
+        // take every field as it now reads, so that values which are only valid together can be
+        // typed or loaded one at a time, in any order
+        const next = readParams();
         const bad = validate(dist.name, next, { convention });
         num.setAttribute('aria-invalid', String(bad.length > 0));
         errors.textContent = bad.join(' ');
@@ -859,15 +878,23 @@
         clearSamples();
         render();
       };
-      range.addEventListener('input', () => { num.value = range.value; apply(Number(range.value)); });
+      range.addEventListener('input', () => { num.value = range.value; apply(); });
       num.addEventListener('input', () => {
         const v = num.value.trim() === '' ? NaN : Number(num.value);
         if (isNum(v)) range.value = v;
-        apply(v);
+        apply();
       });
       paramBox.append(h('div', { class: 'dist-param' },
         h('label', { class: 'field' }, h('span', { class: 'm', text: label }), num), range));
     });
+    function readParams() {
+      const next = Object.assign({}, st.params);
+      Object.keys(fields).forEach((k) => {
+        const v = fields[k].num.value.trim();
+        next[k] = v === '' ? NaN : Number(v);
+      });
+      return next;
+    }
     function syncParams() {
       Object.keys(fields).forEach((k) => {
         fields[k].num.value = st.params[k];
@@ -879,9 +906,10 @@
     ui.append(errors);
 
     // ---------- query ----------
-    const qSelect = h('select', null, QUERIES.map((q) => h('option', { value: q, text: t('query_' + q, { x: variable }) })));
+    // the names let Study.send, load buttons and preset rows set the question (queryType, queryA, …)
+    const qSelect = h('select', { name: 'queryType' }, QUERIES.map((q) => h('option', { value: q, text: t('query_' + q, { x: variable }) })));
     const numField = (label, key) => {
-      const input = h('input', { type: 'number', step: 'any', inputmode: 'decimal' });
+      const input = h('input', { type: 'number', name: 'query' + key.toUpperCase(), step: 'any', inputmode: 'decimal' });
       const wrap = h('label', { class: 'field dist-q' }, h('span', { text: label }), input);
       input.addEventListener('input', () => {
         const v = input.value.trim() === '' ? NaN : Number(input.value);
@@ -902,6 +930,7 @@
       qp.wrap.hidden = q.type !== 'quantile';
     }
     qSelect.addEventListener('change', () => {
+      if (!QUERIES.includes(qSelect.value)) { syncQuery(); return; }
       st.query.type = qSelect.value;
       if (st.query.type === 'between' && !(st.query.b > st.query.a)) st.query.b = Math.max(st.query.a, roundX(dist.quantile(0.9)));
       errors.textContent = '';
@@ -943,7 +972,7 @@
     const cursorInput = h('input', { type: 'range', min: 0, max: 1, step: 'any' });
     const cursorOut = h('p', { class: 'dist-read', role: 'status' });
     cursorInput.addEventListener('input', () => { st.cursor = Number(cursorInput.value); drawCursor(); });
-    ui.append(h('label', { class: 'field dist-cursor' }, h('span', { text: t('cursorLabel', { x: xName }) }), cursorInput), cursorOut);
+    ui.append(h('label', { class: 'field dist-cursor' }, h('span', { text: t('cursorLabel', { x: variable }) }), cursorInput), cursorOut);
 
     const stats = h('dl', { class: 'dist-stats' });
     ui.append(stats);
@@ -988,6 +1017,40 @@
         sampleInfo));
     }
     function clearSamples() { st.samples = null; st.gen = null; }
+
+    /** A whole state at once: { <param>…, params?, query? | queryType, queryA, queryB, queryP }. */
+    host.addEventListener('load', (e) => {
+      if (e.target !== host || !isObj(e.detail)) return;
+      const got = readLoad(e.detail, Object.keys(fields));
+      if (!got) return;
+      const params = Object.assign({}, st.params, got.params);
+      const query = Object.assign({}, st.query, got.query);
+      // moving to "between" keeps the old bounds only if they still make sense
+      if (got.query.type === 'between' && !('b' in got.query) && !(query.b > query.a)) query.b = Math.max(query.a, roundX(dist.quantile(0.9)));
+      const bad = Object.keys(got.params).length ? validate(dist.name, params, { convention }) : [];
+      bad.push(...queryProblems(query));
+      errors.textContent = bad.join(' ');
+      if (bad.length) return;
+      if (Object.keys(got.params).length) {
+        st.params = params;
+        dist = make(dist.name, params, { form, convention });
+        clearSamples();
+      }
+      st.query = query;
+      note.textContent = '';
+      syncParams(); syncQuery(); render();
+    });
+
+    function queryProblems(q) {
+      const out = [];
+      if (!QUERIES.includes(q.type)) return [t('errorQuery', { type: q.type, types: QUERIES.join(', ') })];
+      [['a', 'aLabel'], ['b', 'bLabel'], ['p', 'pLabel']].forEach(([k, name]) => {
+        if (!isNum(q[k])) out.push(t('errorNumber', { param: t(name) }));
+      });
+      if (!out.length && !(q.p >= 0 && q.p <= 1)) out.push(t('errorProbability'));
+      if (!out.length && q.type === 'between' && q.a > q.b) out.push(t('errorNotAbove', { a: t('aLabel'), b: t('bLabel') }));
+      return out;
+    }
 
     const sc = host.querySelector(':scope > script[type="application/json"]');
     if (sc) sc.after(ui); else host.append(ui);
@@ -1386,7 +1449,7 @@
   }
 
   Study.dist = {
-    make, validate, prob, rng, sample, sampleMeans, histogram, format,
+    make, validate, prob, readLoad, rng, sample, sampleMeans, histogram, format,
     names: Object.keys(DEFS),
     special: { lgamma, erf, erfc, gammaPQ, betaPQ, normalPQ, normalQuantile },
     mount,
