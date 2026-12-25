@@ -38,6 +38,7 @@ packages/<name>/
   <name>.css      optional browser styles   (listed in package.json "css")
   <name>.js       optional browser script   (listed in package.json "js")
   build.py        optional build hooks      (see below)
+  tests/          optional tests: *.test.mjs (node:test) and test_*.py (unittest); CI runs them
 ```
 
 ### package.json
@@ -98,6 +99,8 @@ Rules:
 - **Use the core tokens** (`var(--term)`, `var(--rule)`, …) so themes and dark
   mode work. Provide print rules where it matters.
 - **No external network requests** and no libraries from CDNs. Vanilla JS only.
+- **Reachable by keyboard.** Core makes overflowing `.tablewrap`, `.diagram-wrap`, `.mblock`, `pre` and `.out` boxes
+  focusable; a scrolling box of your own needs `tabindex="0"` and a name.
 - **Work at 375 px wide** with no horizontal page scroll.
 - Respect `prefers-reduced-motion`.
 

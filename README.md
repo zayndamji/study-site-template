@@ -66,6 +66,11 @@ all come from the page list.
 | `state-machine` | State diagrams from a JSON spec and a step-by-step simulator |
 | `code-blocks` | Highlighted code listings with marked lines, line numbers and file-name captions |
 | `memory-diagram` | Stack/heap pictures with pointer arrows, trees and arrays, and a code tracer that steps through them |
+| `recursion-explorer` | Steps through a recursive function as it runs: code, call stack, call tree, pending expression |
+| `ds-playground` | Playgrounds for data structures, with a counter of the work each operation does |
+| `output-quiz` | "Predict the output" exercises checked line by line |
+| `growth-chart` | Growth curves and operation counts on linear or log axes, with a best-fit curve |
+| `page-search` | The home page search also looks inside pages and links to matching sections |
 | `home-progress` | Review meters on the home page |
 | `resume-link` | "Continue: …" link to the last page read |
 | `topic-details` | Show page descriptions on the home page |

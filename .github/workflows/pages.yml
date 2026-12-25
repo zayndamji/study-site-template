@@ -25,6 +25,14 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check every package follows the contract
         run: python3 tools/study.py packages --check
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Test the tools and packages
+        run: |
+          python3 -m unittest discover -s tests
+          for f in $(find packages -path '*/tests/test_*.py' -not -path '*/node_modules/*'); do python3 "$f"; done
+          node --test $(find packages -path '*/tests/*.test.mjs' -not -path '*/node_modules/*')
       - name: Check the demo
         run: python3 tools/study.py check demo
       - name: Build the demo
@@ -33,6 +41,12 @@ jobs:
         run: |
           python3 tools/study.py new "$RUNNER_TEMP/scaffold" --demo
           python3 tools/study.py check "$RUNNER_TEMP/scaffold"
+          python3 tools/study.py build "$RUNNER_TEMP/scaffold"
+      - name: Open every page in a browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.11.0
+          npx playwright install --with-deps chromium
+          node tests/browser.cjs demo/dist "$RUNNER_TEMP/scaffold/dist"
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5

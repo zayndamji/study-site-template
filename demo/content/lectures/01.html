@@ -94,7 +94,7 @@
         const k = Number(b.dataset.k), inE = E.has(k), inF = FF.has(k);
         b.classList.toggle('inE', inE); b.classList.toggle('inF', inF);
         b.setAttribute('aria-pressed', String(mode === 'E' ? inE : inF));
-        b.setAttribute('aria-label', '(' + Math.floor(k / 10) + ', ' + (k % 10) + ')' + (inE ? ', in E' : '') + (inF ? ', in F' : ''));
+        b.setAttribute('aria-label', b.textContent + (inE ? ', in E' : '') + (inF ? ', in F' : ''));
       });
       const e = E.size;
       let html = '<div><span class="k">E</span>' + (nameE || '(empty)') + '</div>' + line('|E|', e) + line('|E′|', 36 - e) +

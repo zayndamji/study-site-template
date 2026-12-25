@@ -20,9 +20,11 @@ You are probably here to do one of two things. Find yours, then read only what i
 - Features: `packages/<name>/`, following [docs/packages.md](docs/packages.md) exactly
   (package.json with defaulted, described options · README · example.html).
 - Tools: `tools/study.py` (CLI) and `tools/studylib/` (common, build, check, scaffold). Standard library only.
+- Tests: `tests/` (tools, and every built page in a browser) and `packages/<name>/tests/`.
 - After any change: `python3 tools/study.py check demo` and
   `python3 tools/study.py new /tmp/t --demo && python3 tools/study.py check /tmp/t` must print OK, and
-  `demo/` should look right in a browser in both themes. CI (`.github/workflows/pages.yml`) runs the same
+  `demo/` should look right in a browser in both themes. Run `python3 -m unittest discover -s tests`, a package's own
+  tests (`packages/<name>/tests/`) and `node tests/browser.cjs <built site>` (its header says what to install). CI (`.github/workflows/pages.yml`) runs the same
   checks on every push and pull request, and publishes `demo/` to GitHub Pages from `main`.
 - Keep the core API in the header of `core/core.js` backwards compatible; sites depend on it.
 
