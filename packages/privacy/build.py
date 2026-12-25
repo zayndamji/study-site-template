@@ -44,12 +44,26 @@ def _patterns(ctx, opts):
     return re.compile('|'.join(parts), re.I) if parts else None
 
 
-def _scan(rx, items):
+def _allowed(ctx, opts):
+    parts = []
+    for i, pat in enumerate(opts.get('allowPatterns') or []):
+        try:
+            re.compile(pat)
+        except re.error as err:
+            ctx.warn(f'privacy: allowPatterns[{i}] is not a valid regular expression ({err}); ignored')
+            continue
+        parts.append(f'(?:{pat})')
+    return re.compile('|'.join(parts), re.I) if parts else None
+
+
+def _scan(rx, items, allow=None):
     if rx is None:
         return []
     hits = []
     for name, text in items:
         for m in rx.finditer(text):
+            if allow and allow.fullmatch(m.group(0)):
+                continue
             line = text.count('\n', 0, m.start()) + 1
             hits.append(f'privacy: "{m.group(0)}" in {name}:{line}')
     return hits
@@ -88,7 +102,7 @@ def finalize(ctx, opts, outputs):
         return
     rx = _patterns(ctx, opts)
     items = list(outputs.items()) + [(k, v.decode('utf-8', 'replace')) for k, v in ctx.extra_assets.items()]
-    hits = _scan(rx, items + _sources(ctx, opts))
+    hits = _scan(rx, items + _sources(ctx, opts), _allowed(ctx, opts))
     if hits:
         raise StudyError('forbidden terms found (privacy package):\n  ' + '\n  '.join(hits[:40]) +
                          (f'\n  … and {len(hits) - 40} more' if len(hits) > 40 else ''))
@@ -97,4 +111,4 @@ def finalize(ctx, opts, outputs):
 def check(ctx, opts, outputs):
     rx = _patterns(ctx, opts)
     items = list(outputs.items()) + [(k, v.decode('utf-8', 'replace')) for k, v in ctx.extra_assets.items()]
-    return _scan(rx, items + _sources(ctx, opts))
+    return _scan(rx, items + _sources(ctx, opts), _allowed(ctx, opts))

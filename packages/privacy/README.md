@@ -23,6 +23,7 @@ Keep `private/` out of version control if the terms themselves are sensitive.
 | `wholeWords` | `false` | Match terms only as whole words, so a short code does not hit longer words |
 | `forbidPatterns` | `[]` | Regular expressions (Python syntax, case-insensitive) for terms a list cannot express, e.g. `"\\bab ?12\\b"` |
 | `forbidPersonal` | `true` | Also forbid home-folder paths (`/Users/…`, `/home/…`, `C:\Users\…`) and e-mail addresses |
+| `allowPatterns` | `user@…example.com`-style addresses, `/home/user`, `/home/me`, … | Regular expressions; a hit that matches one in full is fine. Keeps shell and network examples from tripping `forbidPersonal`: write examples with reserved names (`example.com`, `/home/user`) or add your own here |
 | `scanSources` | `true` | Also scan `content/`, `custom/`, site `packages/` |
 | `failBuild` | `true` | Fail the build on a hit |
 | `noindex`, `noReferrer` | `true` | Meta tags |

@@ -30,6 +30,7 @@
       "default": true,
       "description": "Also forbid home-folder paths (/Users/…, /home/…, C:\\\\Users\\\\…) and e-mail addresses."
     },
+    "allowPatterns": { "default": ["[\\w.+-]+@(?:[\\w-]+\\.)*example\\.(?:com|org|net|edu)", "(?:/home|/Users)/(?:user|username|me|you|student|example)", "git@github\\.com"], "description": "Regular expressions (Python syntax, case-insensitive); a hit that matches one in full is allowed. The defaults let shell and network examples use reserved names." },
     "scanSources": {
       "default": true,
       "description": "Also scan content/, custom/ and site packages/ sources, not just the output."
