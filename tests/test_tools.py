@@ -143,6 +143,9 @@ class Build(SiteCase):
     def test_privacy_examples_are_allowed(self):
         d = self.site('<pre>ssh me@host.example.com; ls /home/user</pre>', packages={'privacy': {}})
         self.assertEqual(self.check(d)[0], 0)
+        shell = '<pre>PATH=/home/user:/usr/bin (cwd /home/user) cd /home/me; ls /home/student.</pre>'
+        (d / 'content/units/01.html').write_text(section(shell), encoding='utf-8')
+        self.assertEqual(self.check(d)[0], 0)
         (d / 'content/units/01.html').write_text(section('<p>jo@real-host.org /home/jo</p>'), encoding='utf-8')
         with self.assertRaisesRegex(StudyError, 'jo@real-host.org'):
             self.build(d)

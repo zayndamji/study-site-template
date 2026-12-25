@@ -201,3 +201,9 @@ test('spellings beyond a double accidental are refused, not garbled', () => {
   assert.throws(() => T.chord('Cb4', 'diminished7'), /double accidental/);
   assert.equal(T.chord('Bb4', 'diminished7').map((p) => T.spell(p)).join(' '), 'Bb4 Db5 Fb5 Abb5');
 });
+
+test('the level follows the number of notes sounding together', () => {
+  const n = (music) => M.audio.mostAtOnce(M.timeline({ music }, {}).events);
+  assert.equal(n('C4/q D4 E4'), 1);
+  assert.equal(n('C4/q [C3 E3 G3 C4 E4]/h'), 5);
+});

@@ -19,7 +19,7 @@ def _terms(ctx, opts):
 
 # personal details that should never ship: home-folder paths and e-mail addresses
 PERSONAL = [
-    r"""(?:/Users|/home|\b[A-Za-z]:\\Users)[/\\][^/\\\s"'<>]+""",
+    r"""(?:/Users|/home|\b[A-Za-z]:\\Users)[/\\][^/\\\s"'<>:;,)]*[^/\\\s"'<>:;,.)]""",
     # an e-mail address, but not a retina file name such as icon@2x.png
     r'\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.(?!(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|json|html?)\b)[A-Za-z]{2,}\b',
 ]

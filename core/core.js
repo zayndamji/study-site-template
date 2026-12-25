@@ -352,8 +352,13 @@
     $$(rootEl, SCROLLERS).forEach((el) => { if (scrollWatch) scrollWatch.observe(el); else syncScroller(el); });
   }
 
-  // ---- printing unfolds derivations and answers, then folds them again ----
+  // ---- printing: light colours, and derivations and answers unfolded; both go back afterwards ----
   function bindPrint() {
+    // every package has its dark colours behind :root:not([data-theme="light"]), so this covers them all
+    const el = document.documentElement;
+    let before;
+    window.addEventListener('beforeprint', () => { before = el.getAttribute('data-theme'); el.setAttribute('data-theme', 'light'); });
+    window.addEventListener('afterprint', () => { if (before) el.setAttribute('data-theme', before); else el.removeAttribute('data-theme'); });
     if (Study.options('focus-layout').printOpen === false) { document.documentElement.classList.add('print-folded'); return; }
     let opened = [];
     window.addEventListener('beforeprint', () => {

@@ -124,6 +124,11 @@
     osc.start(start); osc.stop(start + 0.06);
   }
 
+  /** The largest number of notes sounding together. */
+  function mostAtOnce(events) {
+    return Math.max(1, ...events.map((n) => events.filter((m) => m.start <= n.start && n.start < m.start + m.dur).length));
+  }
+
   function stop() {
     const p = current;
     if (!p) return;
@@ -147,7 +152,8 @@
       if (ctx.state === 'suspended') ctx.resume();
     } catch (e) { return false; }
     const master = ctx.createGain();
-    master.gain.value = o.volume === undefined ? 0.7 : o.volume;
+    // one note peaks near 0.2, so more than about four at once would clip at full volume
+    master.gain.value = (o.volume === undefined ? 0.7 : o.volume) * Math.min(1, 4.5 / mostAtOnce(line.events));
     master.connect(ctx.destination);
     const t0 = ctx.currentTime + 0.08;
     line.events.forEach((n) => {
@@ -177,5 +183,5 @@
 
   M.barOrder = barOrder;
   M.timeline = timeline;
-  M.audio = { supported, play, stop, playing: () => !!current };
+  M.audio = { supported, play, stop, mostAtOnce, playing: () => !!current };
 })();
