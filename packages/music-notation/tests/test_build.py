@@ -1,6 +1,8 @@
 """python3 -m unittest packages/music-notation/tests/test_build.py"""
 import importlib.util
+import json
 import pathlib
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -50,6 +52,90 @@ class CheckTests(unittest.TestCase):
     def test_example_is_clean(self):
         html = (ROOT / 'example.html').read_text(encoding='utf-8')
         self.assertEqual(build.check(None, {}, {'example.html': html}), [])
+
+
+
+CASES = json.loads((ROOT / 'tests' / 'cases.json').read_text(encoding='utf-8'))
+
+
+class SharedCases(unittest.TestCase):
+    """The same table parse.js is tested against."""
+
+    def test_scores(self):
+        for case in CASES['scores']:
+            with self.subTest(case['name']):
+                spec, staves, times = build.read_score(case['spec'])
+                short = [int(p.split()[1]) for p in build.length_problems(spec, staves, times)]
+                self.assertEqual(short, case['short'])
+                self.assertEqual(len(build.tie_problems(staves)), case['ties'])
+                self.assertEqual(len(build.ending_problems(staves[0][0])), case['endings'])
+                if 'numbers' in case:
+                    self.assertEqual(build.bar_numbers(spec, staves[0][0], times), case['numbers'])
+
+    def test_errors(self):
+        for case in CASES['errors']:
+            with self.assertRaises(build.SpecError) as caught:
+                build.parse_voice(case['music'])
+            self.assertIn(case['message'], str(caught.exception))
+
+    def test_spellings(self):
+        for case in CASES['spellings']:
+            chord = build.harmony.spell(build.harmony.label(case['label']), build.harmony._key(case['key']))
+            self.assertEqual(build.harmony.names(chord[2]), case['notes'], case['label'])
+
+    def test_roman_checks(self):
+        for case in CASES['romanChecks']:
+            self.assertEqual(len(build.roman_problems(case['spec'])), case['warnings'], case['name'])
+
+
+class Ctx:
+    def __init__(self, content_dir, pages):
+        self.content_dir, self.pages, self.warnings = content_dir, pages, []
+
+    def warn(self, message):
+        self.warnings.append(message)
+
+
+class ReportingTests(unittest.TestCase):
+    def test_specs_inside_templates_are_checked(self):
+        html = ('<template class="q-explain"><div class="widget mn-score"><script type="application/json">'
+                '{"music": "Q9"}</script></div></template>')
+        self.assertIn('expected a note', build.check(None, {}, {'a.html': html})[0])
+
+    def test_the_content_file_and_line_are_named(self):
+        spec = '<script type="application/json">{"music": "H4"}</script>'
+        widget = '<div class="widget mn-score">%s</div>' % spec
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / 'units').mkdir()
+            (pathlib.Path(folder) / 'units' / '01.html').write_text('<p>a</p>\n\n' + widget, encoding='utf-8')
+            ctx = Ctx(folder, [{'file': 'unit-01.html', 'source': 'units/01.html'}])
+            found = build.check(ctx, {}, {'unit-01.html': '<head>\n' * 30 + widget, 'summaries.html': widget})
+            self.assertEqual(len(found), 1, found)
+            self.assertTrue(found[0].startswith('content/units/01.html: line 3: mn-score:'), found[0])
+        self.assertIn('({"music": "H4"})', build.check(None, {}, {'made.html': widget})[0])
+
+    def test_roman_warnings_do_not_fail_the_check(self):
+        widget = '<div class="widget mn-score"><script type="application/json">{"key":"C","music":"[D4 F4]$\\"I\\""}</script></div>'
+        ctx = Ctx(None, [])
+        self.assertEqual(build.check(ctx, {}, {'a.html': widget}), [])
+        self.assertIn('"checkRoman": false', ctx.warnings[0])
+        ctx = Ctx(None, [])
+        build.check(ctx, {'checkRoman': False}, {'a.html': widget})
+        self.assertEqual(ctx.warnings, [])
+
+    def test_new_exercises(self):
+        for spec in ({'type': 'roman', 'keys': ['C', 'Am'], 'types': ['I', 'V65']}, {'type': 'cadence', 'mode': 'hear'},
+                     {'type': 'inversion'}, {'type': 'scale', 'answer': 'write'}, {'type': 'key', 'answer': 'write'},
+                     {'type': 'roman', 'answer': 'write'}, {'type': 'triad', 'answer': 'write', 'inversions': True}):
+            self.assertEqual(build.check_widget('mn-quiz', spec), [], spec)
+        for spec, message in (({'type': 'cadence', 'keys': ['B']}, 'cadences are written in'),
+                              ({'type': 'roman', 'types': ['I', 'VIII']}, 'unknown roman numeral'),
+                              ({'type': 'inversion', 'mode': 'hear', 'types': ['major', 'augmented']}, 'sound alike'),
+                              ({'type': 'cadence', 'answer': 'write'}, 'write'),
+                              ({'type': 'scale', 'input': 'keys'}, 'note and interval')):
+            with self.assertRaises(build.SpecError) as caught:
+                build.check_widget('mn-quiz', spec)
+            self.assertIn(message, str(caught.exception))
 
 
 if __name__ == '__main__':

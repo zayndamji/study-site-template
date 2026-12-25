@@ -83,11 +83,23 @@
 .mn-input:focus-visible { outline: 2px solid var(--term); outline-offset: 2px; }
 .mn-input .mn-staff { overflow: hidden; }
 
+/* text drawn on scores */
+.mn-staff .mn-svg .mn-nct { font-style: italic; }
+.mn-staff .mn-svg .mn-span-label { font-family: var(--f-display); }
+.mn-staff .mn-svg .mn-volta-label { font-family: var(--f-display); }
+
+/* roman numerals in answer choices */
+.mn-rn { display: inline-flex; align-items: center; }
+.mn-rn > [aria-hidden] { display: inline-flex; align-items: center; }
+.mn-figs { display: inline-flex; flex-direction: column; align-self: flex-start; margin-left: 1px; font-size: 0.68em; line-height: 1; }
+.mn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mn-written { margin: 6px 0; font-size: 0.9rem; color: var(--muted); }
+
 @media (prefers-reduced-motion: no-preference) {
   .mn-keys .mn-key { transition: background-color 0.1s; }
 }
 @media print {
-  .mn-player, .mn-nav, .mn-input + .controls { display: none; }
+  .mn-player, .mn-nav, .mn-input + .controls, .mn-written, .mn-written + .controls { display: none; }
   .mn-staff { overflow: visible; }
   .mn-staff .mn-svg { max-width: 100%; height: auto; }
   .mn-kbscroll { overflow: visible; }

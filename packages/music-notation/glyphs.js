@@ -129,5 +129,26 @@
     return brush([0, 0], [[-9, h * 0.08, 1, m * 0.72, -9, m]], [0.8, 3.4]) + brush([-9, m], [[1, m * 1.28, -9, h * 0.92, 0, h]], [3.4, 0.8]);
   }
 
-  M.glyphs = { brush, dot, rect, poly, oval, at, heads, clefs, accidentals, ACC_WIDTH, paren, flag, rests, digits, common, cut, brace };
+  // ---- expression signs (origin: centre) ----
+  const fermata = () => brush([-9, 0], [[-9, -7, -5, -10, 0, -10], [5, -10, 9, -7, 9, 0]], [0.8, 3, 0.8]) + dot(0, -1.8, 2.1);
+  const accent = () => brush([-6, -4], [[-2, -2.6, 2, -1.3, 6, 0]], [1.3, 1.3]) + brush([-6, 4], [[-2, 2.6, 2, 1.3, 6, 0]], [1.3, 1.3]);
+
+  // ---- dynamic letters (origin: left edge, y = middle of the small letters) ----
+  const LETTERS = {
+    p: { w: 10, draw: () => brush([3.6, -4.4], [[2.6, -1, 1.2, 4, 0, 9]], [2.1, 1.7]) + brush([2.6, -1.6], [[4.4, -5.6, 9, -5.2, 8.4, -0.8], [7.8, 3.6, 3.8, 5.6, 1.8, 3]], [0.7, 2.8, 0.8]) + rect(-1.6, 8.2, 4.4, 1.2) },
+    m: { w: 15, draw: () => brush([0.6, -2.4], [[2, -5.2, 4.6, -5.4, 4, -1.6], [3.4, 1, 2.8, 2.6, 2.2, 4.4]], [0.8, 2.3, 1.9]) + brush([4, -1.4], [[5.4, -5.2, 9.2, -5.6, 8.6, -1.6], [8, 1, 7.4, 2.6, 6.8, 4.4]], [0.7, 2.3, 1.9]) + brush([8.6, -1.4], [[10, -5.2, 14, -5.6, 13.2, -1.6], [12, 3.4, 12, 5.6, 14.6, 2.2]], [0.7, 2.5, 0.8]) },
+    f: { w: 10, draw: () => brush([0, 9], [[2.4, 10.4, 3.6, 7.4, 4.6, 2], [5.6, -4, 6.6, -10.6, 10, -9]], [1, 2.8, 1]) + dot(0.6, 8.4, 1.6) + dot(9.4, -8.4, 1.4) + rect(1.6, -4, 7.4, 1.6) },
+    s: { w: 9, draw: () => brush([7.2, -3], [[5.6, -5.8, 1.2, -4.6, 2.4, -2], [3.4, 0.2, 7, 0, 6.2, 2.6], [5.4, 5.4, 1.4, 5, 0.6, 2.8]], [1.2, 2.2, 2.4, 1.2]) },
+    z: { w: 10, draw: () => brush([1.4, -3], [[3.4, -5.8, 5.4, -2.2, 8.4, -4.2]], [1.4, 1.8]) + brush([8.4, -4.2], [[6, -1.6, 3, 1.4, 0.8, 4]], [1.6, 1.6]) + brush([0.8, 4], [[3.4, 1.8, 5.2, 6, 8, 2.8]], [1.8, 1.4]) },
+  };
+  const dynamicWidth = (text) => text.split('').reduce((a, c) => a + LETTERS[c].w, 0);
+  /** "mf" centred on x = 0. */
+  const dynamic = (text) => {
+    let x = -dynamicWidth(text) / 2;
+    return text.split('').map((c) => { const out = at(x, 0, LETTERS[c].draw()); x += LETTERS[c].w; return out; }).join('');
+  };
+  // ---- a degree sign and a slashed circle after a roman numeral (origin: left edge, baseline) ----
+  const quality = (mark) => ring(oval(3.2, -8.6, 3.2, 3.2), oval(3.2, -8.6, 2.1, 2.1)) + (mark === 'ø' ? brush([-0.2, -4.8], [[2, -7, 4.4, -9.8, 6.8, -12.6]], [1.1, 1.1]) : '');
+
+  M.glyphs = { fermata, accent, dynamic, dynamicWidth, quality, brush, dot, rect, poly, oval, at, heads, clefs, accidentals, ACC_WIDTH, paren, flag, rests, digits, common, cut, brace };
 })();

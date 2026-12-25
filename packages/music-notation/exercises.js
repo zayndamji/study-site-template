@@ -13,9 +13,11 @@
     triad: ['major', 'minor', 'diminished', 'augmented'],
     scale: ['major', 'natural-minor', 'harmonic-minor', 'melodic-minor'],
     key: ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Ab'],
+    inversion: ['major', 'minor'],
+    cadence: ['authentic', 'half', 'plagal', 'deceptive'],
   };
   const DEFAULT_CELLS = { simple: ['q', 'e e', 'q', 'e s s', 's s e', 'h', 'r/q', 'q. e'], compound: ['q.', 'e e e', 'q e', 'e q', 'r/q.', 'e e s s'] };
-  const TYPES = ['note', 'interval', 'triad', 'scale', 'key', 'rhythm'];
+  const TYPES = ['note', 'interval', 'triad', 'scale', 'key', 'rhythm', 'roman', 'inversion', 'cadence'];
 
   const pick = (rand, list) => list[Math.floor(rand() * list.length)];
   function shuffle(rand, list) {
@@ -72,6 +74,7 @@
   }
 
   function question(rand, spec) {
+    if (M.harmony.handles(spec)) return M.harmony.question(rand, spec, { pick, options, randomPitch });
     const type = spec.type, hear = spec.mode === 'hear', write = spec.answer === 'write';
     const clef = pick(rand, spec.clefs || [spec.clef || 'treble']);
     const n = spec.choices || 4;
@@ -107,6 +110,8 @@
         const root = randomPitch(rand, spec, clef);
         tones = T.chord(root, quality, spec.inversions ? Math.floor(rand() * T.CHORDS[quality].length) : 0);
       } while (!simple(tones) && ++tries < 60);
+      // an inversion can reach past the range: bring the chord down or up by octaves
+      tones = M.harmony.fit(tones, ...(spec.range || RANGES[clef] || RANGES.treble).map((p) => T.diatonic(T.parsePitch(p))));
       q.answer = quality;
       q.show = { clef, music: together(tones, 'w') };
       q.sound = { clef, music: notes(tones, 'q') + ' ' + together(tones, 'h'), tempo: 88 };
@@ -130,6 +135,8 @@
       q.answer = k.name;
       q.show = { clef, key, music: 'r/w' };
       q.sound = { clef, key, music: notes(T.scale(tonic, q.minor ? 'harmonic-minor' : 'major'), 'q'), tempo: 160 };
+      // by ear the signature cannot be asked: a C sounds first, then the scale with no signature shown
+      if (hear) q.sound = { clef, music: 'C' + tonic.octave + '/h r/h | ' + notes(T.scale(tonic, q.minor ? 'harmonic-minor' : 'major'), 'q'), tempo: 160 };
       const same = types.filter((t) => (T.parseKey(t).mode === 'minor') === q.minor);
       const rest = (q.minor ? DEFAULT_TYPES.key.map((t) => T.keyFromFifths(T.parseKey(t).fifths, true)) : DEFAULT_TYPES.key).filter((t) => !same.includes(t));
       q.choices = options(rand, k.name, same.length >= n ? same : same.concat(rest), n);
@@ -163,7 +170,7 @@
     let last = '';
     for (let tries = 0; out.length < count && tries < count * 20; tries++) {
       const q = question(rand, spec);
-      const sig = JSON.stringify([q.answer, q.show, q.from]);
+      const sig = JSON.stringify([q.answer, q.show, q.from, q.key, q.root]);
       if (sig === last) continue;               // no identical question twice in a row
       last = sig;
       out.push(q);
@@ -171,5 +178,12 @@
     return out;
   }
 
-  Object.assign(M, { generate, countLine, makeRhythm, EXERCISES: TYPES, DEFAULT_TYPES });
+  /** Whether a given answer is right. Keyboard input accepts any spelling of the pitch. */
+  function isRight(q, given, byKey) {
+    if (q.input) return M.harmony.written(q, given);
+    if (q.write && byKey) return T.midi(given) === T.midi(q.answer);
+    return given === q.answer;
+  }
+
+  Object.assign(M, { generate, isRight, countLine, makeRhythm, EXERCISES: TYPES, DEFAULT_TYPES, RANGES });
 })();

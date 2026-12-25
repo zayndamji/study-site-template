@@ -13,9 +13,14 @@
     "parse.js",
     "glyphs.js",
     "engrave.js",
+    "draw.js",
+    "marks.js",
+    "describe.js",
     "audio.js",
     "exercises.js",
-    "widgets.js"
+    "harmony.js",
+    "widgets.js",
+    "quiz.js"
   ],
   "build": "build.py",
   "options": {
@@ -416,6 +421,26 @@
       "default": "Rhythm {n}",
       "description": "Label of a rhythm choice."
     },
+    "checkRoman": { "default": true, "description": "study.py check warns when a roman numeral does not fit the notes sounding under it (a score's \"checkRoman\": false switches it off there)." },
+    "hearKeyMajor": { "default": "A C sounds, then a major scale. Which major key is the scale in?", "description": "Ear-training prompt." },
+    "hearKeyMinor": { "default": "A C sounds, then a harmonic minor scale. Which minor key is the scale in?", "description": "Ear-training prompt." },
+    "askRoman": { "default": "Which roman numeral is this chord in {key}?", "description": "Exercise prompt." },
+    "hearRoman": { "default": "You hear a cadence in {key}, then one chord. Which chord is it?", "description": "Ear-training prompt." },
+    "askInversion": { "default": "In which position is this {quality} chord?", "description": "Exercise prompt." },
+    "hearInversion": { "default": "In which position is the {quality} chord you hear?", "description": "Ear-training prompt." },
+    "askCadence": { "default": "Which cadence ends this phrase in {key}?", "description": "Exercise prompt." },
+    "hearCadence": { "default": "Which cadence ends the phrase you hear in {key}? It starts on the tonic chord.", "description": "Ear-training prompt." },
+    "cadenceNames": { "default": {"authentic": "authentic", "half": "half", "plagal": "plagal", "deceptive": "deceptive"}, "description": "Cadence names." },
+    "writeChord": { "default": "Write this chord: {root} {quality}, {position} ({clef}).", "description": "Write-the-chord prompt." },
+    "writeRoman": { "default": "Write {numeral} in {key} ({clef}).", "description": "Write-the-numeral prompt." },
+    "writeScale": { "default": "Write the {root} {scale} scale going up from {note} ({clef}).", "description": "Write-the-scale prompt; {note} is the first note with its octave." },
+    "writeSignature": { "default": "Write the key signature of {key} ({clef}), in order.", "description": "Write-the-signature prompt." },
+    "sequenceInputLabel": { "default": "Staff. Arrows move the cursor, Enter adds the note, Backspace removes the last one.", "description": "Accessible name of the staff input for several notes." },
+    "sequenceInputHelp": { "default": "Click a line or space to add a note there, or focus the staff: arrows move, b, n and # pick the sign, Enter adds, Backspace removes.", "description": "Instructions above the staff input for several notes." },
+    "addLabel": { "default": "Add note", "description": "Button." },
+    "removeLabel": { "default": "Remove last", "description": "Button." },
+    "cursorText": { "default": "Cursor on {note}. Written: {list}.", "description": "Status under the staff input." },
+    "nothingWritten": { "default": "nothing yet", "description": "Status when no note is written." },
     "modeNames": {
       "default": {
         "major": "major",
@@ -585,7 +610,21 @@
         "descDotted": "dotted {duration}",
         "descTied": "{note}, tied",
         "descTuplet": "{note} in a group of {n}",
-        "descRhythm": "{duration} note"
+        "descRhythm": "{duration} note",
+        "descPickup": "Pickup: {notes}.",
+        "descEnding": "Ending {n}.",
+        "descRepeatStart": "Repeat starts.",
+        "descRepeatEnd": "Repeat.",
+        "descClef": "{clef}, {note}",
+        "descDynamic": "{level}, {note}",
+        "descCresc": "getting louder from {note}",
+        "descDim": "getting softer from {note}",
+        "descHairpinEnd": "{note}, end of the change in loudness",
+        "descFermata": "{note} with a pause",
+        "descStaccato": "{note}, detached",
+        "descAccent": "{note}, accented",
+        "descSpan": "bracket {label} starts: {note}",
+        "descSpanEnd": "{note}, bracket ends"
       },
       "description": "Words for the text description that names each score for screen readers. A key you give replaces that whole entry."
     }

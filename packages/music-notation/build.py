@@ -1,10 +1,17 @@
 """music-notation build hooks: check every widget's spec and report bars that do not add up.
 
-The compact note syntax is parsed here the same way as in parse.js; keep the two in step.
+The compact note syntax is parsed here the same way as in parse.js; keep the two in step
+(tests/cases.json is read by both test suites). harmony.py spells roman numerals as theory.js does.
 """
+import importlib.util
 import json
+import pathlib
 import re
 from html.parser import HTMLParser
+
+_spec = importlib.util.spec_from_file_location('mn_harmony', pathlib.Path(__file__).resolve().parent / 'harmony.py')
+harmony = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(harmony)
 
 WHOLE = 40320
 BASE = {'w': WHOLE, 'h': WHOLE // 2, 'q': WHOLE // 4, 'e': WHOLE // 8, 's': WHOLE // 16}
@@ -19,7 +26,10 @@ CHORDS = ('major', 'minor', 'diminished', 'augmented', 'major7', 'dominant7', 'm
 SCALES = ('major', 'natural-minor', 'harmonic-minor', 'melodic-minor', 'ionian', 'dorian', 'phrygian', 'lydian',
           'mixolydian', 'aeolian', 'locrian', 'major-pentatonic', 'minor-pentatonic', 'blues', 'whole-tone', 'chromatic')
 
-PITCH = re.compile(r'([A-G])(##|bb|#|b|x|n)?(\d)?([!?])?')
+# "!" or "?" after a pitch is an accidental sign, unless a word follows ("!f", "!fermata")
+PITCH = re.compile(r'([A-G])(##|bb|#|b|x|n)?(\d)?([!?](?![A-Za-z<>]))?')
+ALTER = {None: 0, 'bb': -2, 'b': -1, 'n': 0, '#': 1, '##': 2, 'x': 2}
+WORD = re.compile(r'!(fermata|staccato|accent|ppp|pp|mp|mf|fff|ff|fp|sfz|p|f|end|<|>)(?![a-z])')
 DUR = re.compile(r'/(16|w|h|q|e|s|1|2|4|8)(\.{0,2})')
 INTERVAL = re.compile(r'(P|M|m|A{1,2}|d{1,2})([1-9]|1[0-3])$')
 
@@ -53,12 +63,18 @@ def time_length(s):
 
 
 def parse_voice(src, time=None):
-    """One voice → list of bars {'ticks', 'bar', 'start', 'time'(length, only when changed), 'full'}."""
+    """One voice → list of bars {'events', 'bar', 'start', and when written 'time' (length), 'key', 'ending'}.
+
+    An event is {'ticks', 'full', 'pitches' [(step, alter, octave)] (empty for a rest), 'tie', 'roman', 'roman2'}.
+    """
     s = str(src)
     pos = [0]
     dur = 'q'
     tuplet = None
     slur = 0
+    spans = 0
+    new_clef = False
+    octave = [4]
     bars = []
 
     def new_bar():
@@ -81,9 +97,13 @@ def parse_voice(src, time=None):
     def read_pitch():
         if peek() == 'x' and not re.match(r'x\d', s[pos[0]:]):
             pos[0] += 1
-            return
-        if not eat(PITCH):
+            return None
+        m = eat(PITCH)
+        if not m:
             fail('expected a note')
+        if m.group(3):
+            octave[0] = int(m.group(3))
+        return ('CDEFGAB'.index(m.group(1)), ALTER[m.group(2)], octave[0])
 
     while pos[0] < len(s):
         if eat(r'\s+'):
@@ -115,11 +135,21 @@ def parse_voice(src, time=None):
         m = eat(r'K:([A-G][#b]?(?:m(?![a-z])|[a-z]+)?|none)')
         if m:
             parse_key(m.group(1))
+            cur['key'] = m.group(1)
             continue
         m = eat(r'M:(\S+)')
         if m:
             time = time_length(m.group(1))
             cur['time'] = time
+            continue
+        if eat(r'C:(treble-8|treble|bass|alto|tenor)(?![a-z0-9-])'):
+            new_clef = True
+            continue
+        m = eat(r'\[(\d(?:[,.]\d)*)\.?(?=\s|$)')
+        if m:
+            if cur['events']:
+                fail('an ending starts at the beginning of a bar')
+            cur['ending'] = [int(x) for x in re.split('[,.]', m.group(1))]
             continue
         m = eat(r'\{(\d)(?::(\d))?')
         if m:
@@ -141,6 +171,7 @@ def parse_voice(src, time=None):
             pos[0] += 1
             continue
         full = False
+        event = {'pitches': [], 'tie': False, 'roman': None, 'roman2': None}
         while peek() == '(':
             slur += 1
             pos[0] += 1
@@ -159,12 +190,12 @@ def parse_voice(src, time=None):
                     break
                 if pos[0] >= len(s):
                     fail('unclosed chord')
-                read_pitch()
+                event['pitches'].append(read_pitch())
                 count += 1
             if not count:
                 fail('empty chord')
         else:
-            read_pitch()
+            event['pitches'].append(read_pitch())
         m = eat(DUR)
         if m:
             dur = m.group(1) + m.group(2)
@@ -173,6 +204,7 @@ def parse_voice(src, time=None):
         while True:
             c = peek()
             if c in ('~', '*'):
+                event['tie'] = event['tie'] or c == '~'
                 pos[0] += 1
             elif c == '(':
                 slur += 1
@@ -182,13 +214,29 @@ def parse_voice(src, time=None):
                     fail('unexpected ")"')
                 slur -= 1
                 pos[0] += 1
-            elif c in ('@', '_', '$', '^') and s[pos[0] + 1:pos[0] + 2] == '"':
-                end = s.find('"', pos[0] + 2)
+            elif c == '!':
+                if not eat(WORD):
+                    fail('unknown mark')
+            elif s.startswith('&end', pos[0]):
+                if not spans:
+                    fail('"&end" without a bracket to close')
+                spans -= 1
+                pos[0] += 4
+            else:
+                second = s.startswith('$$"', pos[0])
+                if not second and not (c and c in '@_$^+&' and s[pos[0] + 1:pos[0] + 2] == '"'):
+                    break
+                start = pos[0] + (3 if second else 2)
+                end = s.find('"', start)
                 if end < 0:
                     fail('unclosed text')
+                if second:
+                    event['roman2'] = s[start:end]
+                elif c == '$':
+                    event['roman'] = s[start:end]
+                elif c == '&':
+                    spans += 1
                 pos[0] = end + 1
-            else:
-                break
         if peek() and not re.match(r'[\s|:}{;]', peek()):
             fail('unexpected "%s"' % peek())
         base = dur.rstrip('.')
@@ -200,11 +248,18 @@ def parse_voice(src, time=None):
             ticks = ticks * tuplet[1] / tuplet[0]
         if full:
             ticks = time or WHOLE
-        cur['events'].append({'ticks': ticks, 'full': full})
+        event.update(ticks=ticks, full=full, pitches=[p for p in event['pitches'] if p])
+        event['unpitched'] = not event['pitches']
+        cur['events'].append(event)
+        new_clef = False
     if tuplet:
         fail('unclosed tuplet')
     if slur:
         fail('unclosed slur')
+    if spans:
+        fail('unclosed bracket (end it with "&end")')
+    if new_clef:
+        fail('a clef change needs a note after it')
     if cur['events']:
         bars.append(cur)
     return bars
@@ -212,7 +267,7 @@ def parse_voice(src, time=None):
 
 def rhythm_to_music(src):
     """"q e e" → "x/q x/e x/e" (as parse.js rhythm())."""
-    pattern = r'("[^"]*"|[KM]:\S+|\{\d(?::\d)?)|(^|[\s|;}(])(16|w|h|q|e|s|8|4|2|1)(?![^.~*)(@_$^\s|;}])'
+    pattern = r'("[^"]*"|[KMC]:\S+|\[\d(?:[,.]\d)*\.?|\{\d(?::\d)?)|(^|[\s|;}(])(16|w|h|q|e|s|8|4|2|1)(?![^.~*)(@_$^!+&\s|;}])'
     return re.sub(pattern, lambda m: m.group(1) if m.group(1) else m.group(2) + 'x/' + m.group(3), str(src))
 
 
@@ -252,8 +307,8 @@ def quarters(ticks):
     return ('%.3f' % (ticks / (WHOLE / 4))).rstrip('0').rstrip('.')
 
 
-def check_score(spec):
-    """Problems of a score spec (bars that do not add up); raises SpecError if it cannot be read."""
+def read_score(spec):
+    """(spec with rhythm expanded, [[bars of each voice] of each staff], bar lengths or None per bar)."""
     if 'rhythm' in spec:
         if not isinstance(spec['rhythm'], str):
             raise SpecError('"rhythm" must be a string')
@@ -285,33 +340,168 @@ def check_score(spec):
     if not count:
         raise SpecError('there are no notes')
     times, t = [], start
+    lead = staves[0][0]
     for i in range(count):
-        lead = staves[0][0]
         if i < len(lead) and 'time' in lead[i]:
             t = lead[i]['time']
         times.append(t)
+    return spec, staves, times
+
+
+def bar_ticks(bar, want):
+    return sum(want if e['full'] and want else e['ticks'] for e in bar['events'])
+
+
+def closes(lead, i):
+    """Whether a repeat sign or double barline stands after bar i."""
+    if i < 0 or i >= len(lead):
+        return False
+    return lead[i]['bar'] in (':|', '||', '|]') or bool(i + 1 < len(lead) and lead[i + 1]['start'])
+
+
+def short_allowed(ticks, i, lead, want):
+    """A short bar "pickup": true allows: the first, the last, or half of a bar split at a repeat."""
+    if i in (0, len(ticks) - 1):
+        return True
+    if closes(lead, i) and want in (ticks[i] + ticks[i + 1], ticks[i] + ticks[0]):
+        return True
+    return closes(lead, i - 1) and ticks[i - 1] + ticks[i] == want
+
+
+def bar_numbers(spec, lead, times):
+    """The printed number of each bar (0 = the pickup), as parse.js barNumbers."""
+    numbers, count = [], 0
+    for i, want in enumerate(times):
+        length = bar_ticks(lead[i], want) if i < len(lead) else 0
+        short = bool(spec.get('pickup') and want and length < want)
+        half = short and i > 0 and closes(lead, i - 1) and bar_ticks(lead[i - 1], times[i - 1]) + length == want
+        if short and i == 0:
+            numbers.append(0)
+            continue
+        if not half:
+            count += 1
+        numbers.append(count)
+    return numbers
+
+
+def length_problems(spec, staves, times):
     problems = []
     if spec.get('bars') == 'free':
         return problems
+    count, lead = len(times), staves[0][0]
     for si, s in enumerate(staves, 1):
         for vi, v in enumerate(s, 1):
             where = 'staff %d voice %d' % (si, vi)
             if len(v) != count:
                 problems.append('%s has %d bars, another voice has %d' % (where, len(v), count))
-            for i, bar in enumerate(v):
+            ticks = [bar_ticks(bar, times[i]) for i, bar in enumerate(v)]
+            for i, got in enumerate(ticks):
                 want = times[i]
                 if not want:
                     continue
-                got = sum(want if e['full'] else e['ticks'] for e in bar['events'])
-                short = got < want and spec.get('pickup') and i in (0, len(v) - 1)
+                short = got < want and spec.get('pickup') and short_allowed(ticks, i, lead, want)
                 if abs(got - want) > 1e-6 and not short:
                     problems.append('bar %d of %s has %s quarter notes, %s expected' % (i + 1, where, quarters(got), quarters(want)))
     return problems
 
 
+def pitch_name(p):
+    return 'CDEFGAB'[p[0]] + {-2: 'bb', -1: 'b', 0: '', 1: '#', 2: '##'}[p[1]] + str(p[2])
+
+
+def voltas(lead):
+    """{bar index: (ending numbers, first bar of it, last bar of it)} as parse.js voltas."""
+    out = {}
+    for i, bar in enumerate(lead):
+        if 'ending' not in bar:
+            continue
+        end = i
+        for j in range(i, len(lead)):
+            nxt = lead[j + 1] if j + 1 < len(lead) else None
+            if lead[j]['bar'] in (':|', '||', '|]') or (nxt and ('ending' in nxt or nxt['start'])):
+                end = j
+                break
+        for j in range(i, end + 1):
+            out[j] = (bar['ending'], j == i, j == end)
+    return out
+
+
+def tie_problems(staves):
+    """Ties that do not lead to the same pitch."""
+    problems = []
+    lead = staves[0][0]
+    ends = voltas(lead)
+    for si, s in enumerate(staves, 1):
+        for vi, v in enumerate(s, 1):
+            events = [(e, i) for i, bar in enumerate(v) for e in bar['events']]
+            for k, (e, i) in enumerate(events):
+                if not e['tie'] or not e['pitches']:
+                    continue
+                nxt = events[k + 1] if k + 1 < len(events) else None
+                if nxt and set(e['pitches']) & set(nxt[0]['pitches']):
+                    continue
+                if nxt and i in ends and nxt[1] in ends and ends[nxt[1]][1]:
+                    continue
+                if not nxt and i < len(lead) and lead[i]['bar'] == ':|':
+                    continue
+                to = ' '.join(pitch_name(p) for p in nxt[0]['pitches']) or 'a rest' if nxt else 'nothing'
+                problems.append('staff %d voice %d: the tie on %s in bar %d leads to %s, not the same pitch (pitches are written as they sound: '
+                                'repeat the sharp or flat)' % (si, vi, ' '.join(pitch_name(p) for p in e['pitches']), i + 1, to))
+    return problems
+
+
+def ending_problems(lead):
+    ends = voltas(lead)
+    return ['the ending %s in bar %d has no repeat sign at its end' % (', '.join(map(str, nums)), i + 1)
+            for i, (nums, _, last) in sorted(ends.items()) if last and lead[i]['bar'] != ':|' and i + 1 in ends]
+
+
+def check_score(spec):
+    """Problems of a score spec (bars that do not add up, ties and endings that lead nowhere);
+    raises SpecError if it cannot be read."""
+    spec, staves, times = read_score(spec)
+    return length_problems(spec, staves, times) + tie_problems(staves) + ending_problems(staves[0][0])
+
+
+def roman_problems(spec):
+    """Roman numerals that do not fit the notes sounding under them (a warning, not an error)."""
+    spec, staves, times = read_score(spec)
+    if spec.get('checkRoman') is False:
+        return []
+    lead = staves[0][0]
+    numbers = bar_numbers(spec, lead, times)
+    key = spec.get('key') if spec.get('key') not in (None, '', 'none') else None
+    out = []
+    for i, want in enumerate(times):
+        if i < len(lead) and 'key' in lead[i]:
+            key = lead[i]['key'] if lead[i]['key'] != 'none' else None
+        sounding, labels = [], []
+        for s in staves:
+            for v in s:
+                t = 0
+                for e in v[i]['events'] if i < len(v) else []:
+                    length = want if e['full'] and want else e['ticks']
+                    sounding.append((t, t + length, e['pitches']))
+                    for k, field in enumerate(('roman', 'roman2')):
+                        if e[field]:
+                            labels.append((t, k, e[field]))
+                    t += length
+        for t, _, text in sorted(labels):
+            label = harmony.label(text)
+            if not label:
+                continue
+            key = label['key'] or key
+            notes = [p for a, b, ps in sounding if a - 1e-6 <= t < b - 1e-6 for p in ps]
+            problem = harmony.mismatch(label, key, notes) if key else None
+            if problem:
+                where = 'the pickup' if numbers[i] == 0 else 'bar %d' % numbers[i]
+                out.append('%s: "%s" %s ("checkRoman": false on the score if this is meant)' % (where, text, problem))
+    return out
+
+
 SCORE_KEYS = ('clef', 'key', 'time', 'tempo', 'music', 'voices', 'staves', 'title', 'caption', 'description', 'names',
               'noteNames', 'counts', 'pickup', 'bars', 'play', 'controls', 'metronome', 'perSystem', 'barNumbers',
-              'finalBar', 'a4', 'temperament', 'tonic', 'rhythm', 'syllables')
+              'finalBar', 'a4', 'temperament', 'tonic', 'rhythm', 'syllables', 'checkRoman')
 KEYS = {
     'mn-score': SCORE_KEYS, 'mn-rhythm': SCORE_KEYS,
     'mn-keyboard': ('from', 'to', 'labels', 'staff', 'clef', 'readout', 'temperament', 'temperaments', 'tonic', 'a4',
@@ -319,7 +509,7 @@ KEYS = {
     'mn-explore': ('kind', 'root', 'type', 'types', 'inversion', 'clef', 'keyboard', 'labels', 'tempo', 'a4', 'noteNames'),
     'mn-fifths': ('key', 'noteNames'),
     'mn-quiz': ('type', 'mode', 'count', 'seed', 'clef', 'clefs', 'range', 'accidentals', 'types', 'inversions',
-                'choices', 'answer', 'input', 'time', 'cells', 'tempo', 'noteNames', 'countWords'),
+                'choices', 'answer', 'input', 'time', 'cells', 'tempo', 'noteNames', 'countWords', 'keys'),
 }
 CHOICES = {'noteNames': ('letter', 'german', 'solfege'), 'temperament': ('equal', 'just', 'pythagorean'),
            'labels': ('none', 'c', 'all'), 'mode': ('see', 'hear'), 'answer': ('choices', 'write'), 'input': ('staff', 'keys')}
@@ -391,10 +581,21 @@ def check_widget(cls, spec):
 
 def check_quiz(spec):
     kind = spec.get('type')
-    if kind not in ('note', 'interval', 'triad', 'scale', 'key', 'rhythm'):
-        raise SpecError('"type" must be note, interval, triad, scale, key or rhythm')
-    if spec.get('answer') == 'write' and (kind not in ('note', 'interval') or spec.get('mode') == 'hear'):
-        raise SpecError('"answer": "write" works for "note" and "interval" questions in "see" mode')
+    kinds = ('note', 'interval', 'triad', 'scale', 'key', 'rhythm', 'roman', 'inversion', 'cadence')
+    if kind not in kinds:
+        raise SpecError('"type" must be one of %s' % ', '.join(kinds))
+    hear = spec.get('mode') == 'hear'
+    if spec.get('answer') == 'write' and (kind not in ('note', 'interval', 'triad', 'scale', 'key', 'roman') or hear):
+        raise SpecError('"answer": "write" works for note, interval, triad, scale, key and roman questions in "see" mode')
+    if spec.get('input') == 'keys' and kind not in ('note', 'interval'):
+        raise SpecError('"input": "keys" works for note and interval questions')
+    if 'keys' in spec:
+        if kind not in ('roman', 'cadence') or not isinstance(spec['keys'], list) or not spec['keys']:
+            raise SpecError('"keys" is a non-empty list, for roman and cadence questions')
+        for k in spec['keys']:
+            parse_key(k)
+            if kind == 'cadence' and k not in harmony.CADENCE_KEYS:
+                raise SpecError('cadences are written in %s, not in %s' % (', '.join(harmony.CADENCE_KEYS), k))
     for c in spec.get('clefs', []):
         if c not in CLEFS[:-1]:
             raise SpecError('unknown clef: %s' % c)
@@ -411,6 +612,16 @@ def check_quiz(spec):
         for t in spec['types']:
             if kind == 'key':
                 parse_key(t)
+            elif kind == 'roman':
+                if not harmony.spellable(t):
+                    raise SpecError('unknown roman numeral: %s' % t)
+            elif kind == 'cadence':
+                if t not in ('authentic', 'half', 'plagal', 'deceptive'):
+                    raise SpecError('unknown cadence: %s' % t)
+            elif kind == 'inversion':
+                check_type('triad', t)
+                if hear and t in ('augmented', 'diminished7'):
+                    raise SpecError('the positions of a %s chord sound alike: leave it out of an ear exercise' % t)
             else:
                 check_type(kind, t)
     if kind == 'rhythm':
@@ -431,16 +642,12 @@ class _Scan(HTMLParser):
         self.widgets = []
         self.quiz_ids = []
         self._stack = []        # [widget, div depth inside it]
-        self._template = 0
         self._script = None
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         cls = (a.get('class') or '').split()
-        if tag == 'template':
-            self._template += 1
-        if self._template:
-            return
+        # <template> content is read too: core puts it on the page when a reader answers
         if tag == 'div':
             if 'quiz' in cls and 'widget' in cls and a.get('data-id'):
                 self.quiz_ids.append(a['data-id'])
@@ -458,10 +665,6 @@ class _Scan(HTMLParser):
                 self._script = w
 
     def handle_endtag(self, tag):
-        if tag == 'template':
-            self._template = max(0, self._template - 1)
-        if self._template:
-            return
         if tag == 'script':
             self._script = None
         if tag == 'div' and self._stack:
@@ -475,8 +678,42 @@ class _Scan(HTMLParser):
             self._script['text'] += data
 
 
+class _Sources:
+    """Finds a widget's spec in the content files, to report the file and line the author wrote."""
+
+    def __init__(self, ctx):
+        self.files = {}
+        self.sources = {}
+        content = getattr(ctx, 'content_dir', None)
+        if not content:
+            return
+        content = pathlib.Path(content)
+        for path in sorted(content.rglob('*.html')):
+            self.files[path.relative_to(content).as_posix()] = path.read_text(encoding='utf-8', errors='replace')
+        for page in getattr(ctx, 'pages', None) or []:
+            self.sources[page.get('file')] = page.get('source')
+
+    def locate(self, rel, text, nth):
+        """"content/units/01.html: line 12" for the nth occurrence of a spec on built page rel, or None."""
+        if not text.strip():
+            return None
+        own = self.sources.get(rel)
+        for name in sorted(self.files, key=lambda f: f != own):
+            source, at = self.files[name], -1
+            found = []
+            while True:
+                at = source.find('>' + text + '</script', at + 1)
+                if at < 0:
+                    break
+                found.append(at)
+            if found:
+                return 'content/%s: line %d' % (name, source.count('\n', 0, found[min(nth, len(found) - 1)]) + 1)
+        return None
+
+
 def check(ctx, opts, outputs):
     problems = []
+    sources = _Sources(ctx)
     seen, quiz_ids, scans = {}, {}, {}
     for rel, html in sorted(outputs.items()):
         if rel.endswith('.html') and ('mn-' in html or 'quiz' in html):
@@ -486,9 +723,19 @@ def check(ctx, opts, outputs):
             scans[rel] = p
             for q in p.quiz_ids:
                 quiz_ids.setdefault(q, rel)
+    reported = set()
     for rel, p in scans.items():
+        texts = {}
         for w in p.widgets:
-            where = '%s: line %d: %s' % (rel, w['line'], w['cls'])
+            nth = texts.get(w['text'], 0)
+            texts[w['text']] = nth + 1
+            place = sources.locate(rel, w['text'], nth)
+            if place:
+                where = '%s: %s' % (place, w['cls'])
+            else:
+                # not written in a content file: name the built page and quote the spec
+                quote = ' '.join(w['text'].split())[:50]
+                where = '%s: %s%s' % (rel, w['cls'], ' (%s)' % quote if quote else '')
             if w['cls'] == 'mn-quiz':
                 if not w['id']:
                     problems.append(where + ' without data-id (answers cannot be saved)')
@@ -512,9 +759,16 @@ def check(ctx, opts, outputs):
                         raise SpecError('invalid JSON (%s)' % e)
                     if not isinstance(spec, dict):
                         raise SpecError('the spec must be a JSON object')
-                problems += ['%s: %s' % (where, x) for x in check_widget(w['cls'], spec)]
+                found = ['%s: %s' % (where, x) for x in check_widget(w['cls'], spec)]
+                if w['cls'] in ('mn-score', 'mn-rhythm') and opts.get('checkRoman', True) and ctx is not None:
+                    for x in roman_problems(spec):
+                        if (where, x) not in reported:
+                            reported.add((where, x))
+                            ctx.warn('music-notation: %s: %s' % (where, x))
+                problems += found
             except SpecError as e:
                 problems.append('%s: %s' % (where, e))
             except (TypeError, AttributeError) as e:
                 problems.append('%s: a value in the spec has the wrong type (%s)' % (where, e))
-    return problems
+    # a summary sheet appears twice (its page and the all-sheets page): report each problem once
+    return list(dict.fromkeys(problems))

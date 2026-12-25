@@ -203,7 +203,8 @@
   const INVERSIONS = { '': [false, 0], 5: [false, 0], 53: [false, 0], 6: [false, 1], 63: [false, 1], 64: [false, 2], 7: [true, 0], 65: [true, 1], 43: [true, 2], 42: [true, 3], 2: [true, 3] };
   /** "vii°65/V" → { accidental, degree 1..7, upper, mark, major7, figures, applied } */
   function parseRoman(text) {
-    const parts = String(text).split('/');
+    // "6/4" stacks two figures; "/V" (a slash before a numeral) names the chord it applies to
+    const parts = String(text).replace(/(\d)\s*\/\s*(?=\d)/g, '$1').split('/');
     const m = /^([b#♭♯]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i|N)(°|o|ø|\+)?(M|maj|Δ)?(\d{0,2})$/.exec(parts[0]);
     if (!m || !(m[5] in INVERSIONS)) throw new Error('unknown roman numeral: ' + text);
     const neapolitan = m[2] === 'N';
@@ -216,6 +217,58 @@
       applied: parts.length > 1 ? parts.slice(1).join('/') : null,
     };
   }
+  // ---------- labels under a note: roman numerals and figured bass ----------
+  const KEY_PREFIX = /^([A-G](?:#|b|♯|♭)?m?(?:\s+(?:major|minor))?)\s*:\s*/;
+  const NUMERAL = /^([b#♭♯]?)(VII|VI|V|IV|III|II|I|vii|vi|v|iv|iii|ii|i|N|Ger|It|Fr|Cad)(°|o|ø|\+)?(maj|M|Δ)?/;
+  const FIGURE = /^([#b♭♯n♮]?)(1[0-3]|[2-9]+)([#b♭♯n♮]?)|^([#b♭♯n♮])/;
+  const SHOWN = { '#': '♯', b: '♭', n: '♮' };
+  const shown = (s) => SHOWN[s] || s;
+  /** "6/4-5/3" → [['6','4'], ['5','3']] (columns of stacked figures) or null. */
+  function figureColumns(text) {
+    const columns = [[]];
+    let s = String(text).trim();
+    while (s) {
+      let m = /^(?:\s*[-–—]\s*|\s+to\s+)/.exec(s);
+      if (m) {
+        if (!columns[columns.length - 1].length) return null;
+        columns.push([]); s = s.slice(m[0].length); continue;
+      }
+      m = /^[\s/]+/.exec(s);
+      if (m) { s = s.slice(m[0].length); continue; }
+      m = FIGURE.exec(s);
+      if (!m) return null;
+      const col = columns[columns.length - 1];
+      if (m[4]) col.push(shown(m[4]));
+      else {
+        const digits = /^1[0-3]$/.test(m[2]) ? [m[2]] : m[2].split('');
+        digits.forEach((d, i) => col.push((i ? '' : shown(m[1])) + d + (i === digits.length - 1 ? shown(m[3]) : '')));
+      }
+      s = s.slice(m[0].length);
+    }
+    return columns.every((c) => c.length) ? columns : null;
+  }
+  /**
+   * Read a label written with $"…": { key, numeral, mark, major7, columns, applied } for a roman
+   * numeral or figured bass (numeral ''), or null when it is ordinary text.
+   */
+  function label(text) {
+    let s = String(text).trim();
+    let key = null;
+    const k = KEY_PREFIX.exec(s);
+    if (k) { key = k[1]; s = s.slice(k[0].length); }
+    let applied = null;
+    const a = /\/(?=[b#♭♯]?[IViv])([^/]+(?:\/[b#♭♯]?[IViv][^/]*)*)$/.exec(s);
+    const m = NUMERAL.exec(s);
+    if (m && a) { applied = a[1]; s = s.slice(0, a.index); }
+    const rest = m ? s.slice(m[0].length) : s;
+    const columns = rest ? figureColumns(rest) : [];
+    if (!columns || (!m && !columns.length)) return null;
+    return {
+      key, numeral: m ? shown(m[1]) + m[2] : '', mark: m && m[3] ? (m[3] === 'o' ? '°' : m[3]) : '',
+      major7: m && m[4] ? m[4] : '', columns, applied,
+    };
+  }
+
   function degreePitch(key, degree, accidental, upper, octave) {
     const minor = key.mode === 'minor' || key.mode === 'aeolian';
     const type = minor ? 'natural-minor' : key.mode === 'major' ? 'major' : key.mode;
@@ -375,7 +428,7 @@
   M.theory = {
     LETTERS, SCALES, CHORDS, WHOLE, pitch, parsePitch, spell, diatonic, semitone, midi, pc, shift, fromMidi, enharmonics, noteName,
     interval, intervalSize, transpose, scale, chord, invert, identifyChord,
-    parseKey, keyFromFifths, signature, signatureAlter, circle, parseRoman, roman, analyze,
+    parseKey, keyFromFifths, signature, signatureAlter, circle, parseRoman, roman, analyze, label, figureColumns,
     frequency, wavelength, cents, duration, timeInfo, quarters, countAt, random,
   };
 })();

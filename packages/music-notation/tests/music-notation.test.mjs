@@ -8,7 +8,7 @@ const dir = new URL('..', import.meta.url);
 const read = (f) => readFileSync(new URL(f, dir), 'utf8');
 const Study = { options: () => ({}), define() {} };
 const context = vm.createContext({ Study, window: { addEventListener() {} } });
-for (const f of ['theory.js', 'parse.js', 'glyphs.js', 'engrave.js', 'audio.js', 'exercises.js']) vm.runInContext(read(f), context, { filename: f });
+for (const f of ['theory.js', 'parse.js', 'glyphs.js', 'engrave.js', 'draw.js', 'marks.js', 'describe.js', 'audio.js', 'exercises.js', 'harmony.js']) vm.runInContext(read(f), context, { filename: f });
 const M = Study.music, T = M.theory;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const spelled = (list) => plain(list).map((p) => T.spell(p)).join(' ');
@@ -206,4 +206,283 @@ test('the level follows the number of notes sounding together', () => {
   const n = (music) => M.audio.mostAtOnce(M.timeline({ music }, {}).events);
   assert.equal(n('C4/q D4 E4'), 1);
   assert.equal(n('C4/q [C3 E3 G3 C4 E4]/h'), 5);
+});
+
+// ---------- the table build.py is tested against ----------
+const CASES = JSON.parse(read('tests/cases.json'));
+
+test('shared cases: bar lengths, ties, endings and bar numbers', () => {
+  for (const c of CASES.scores) {
+    const spec = c.spec, sc = M.parse.score(spec);
+    assert.deepEqual(plain(M.parse.barProblems(spec)).map((p) => p.bar), c.short, c.name);
+    assert.equal(M.parse.tieProblems(spec, sc).length, c.ties, c.name);
+    assert.equal(M.parse.endingProblems(spec, sc).length, c.endings, c.name);
+    if (c.numbers) assert.deepEqual(plain(M.parse.barNumbers(spec, sc).numbers), c.numbers, c.name);
+    assert.ok(!/NaN|undefined/.test(M.engrave(spec, { width: 320 }).svg), c.name);
+  }
+  for (const c of CASES.errors) assert.throws(() => M.parse.voice(c.music), (e) => e.message.includes(c.message), c.music);
+});
+
+test('shared cases: roman numerals are spelled from the bass up', () => {
+  for (const c of CASES.spellings) {
+    const notes = T.roman(c.label, c.key).pitches.map((p) => T.spell(p, false)).join(' ');
+    assert.equal(notes, c.notes, c.label);
+  }
+});
+
+// ---------- fixes ----------
+const count = (svg, cls) => (svg.match(new RegExp('class="' + cls + '"', 'g')) || []).length;
+const texts = (svg, cls) => [...svg.matchAll(new RegExp('class="' + cls + '"[^>]*>([^<]*)<', 'g'))].map((m) => m[1]);
+
+test('a pickup is counted as the end of a bar and is not bar 1', () => {
+  const spec = { time: '3/4', pickup: true, counts: true, music: 'G4/q | C5/h. | D5 | E5 | F5 |' };
+  const out = M.engrave(spec, { width: 200 });
+  assert.deepEqual(texts(out.svg, 'mn-count'), ['3', '1', '1', '1', '1']);
+  assert.deepEqual(texts(out.svg, 'mn-barno'), ['2', '4']);
+  assert.match(M.describe(spec), /Pickup: G 4 quarter\. Bar 1: C 5 dotted half\./);
+});
+
+test('key changes: cancelled before a new line, nothing for the relative key', () => {
+  const naturals = (svg) => (svg.match(/<rect x="-3" y="-13"/g) || []).length;
+  const spec = { key: 'D', time: '2/4', music: 'D5/q E5 | F#5 G5 | K:C F5 E5 | D5 C5 |' };
+  assert.equal(naturals(M.engrave(spec, { width: 700 }).svg), 2);
+  const narrow = M.engrave(spec, { width: 190 });
+  assert.equal(narrow.systems, 4);
+  assert.equal(naturals(narrow.svg), 2);
+  const flats = (spec2) => (M.engrave(spec2, { width: 600 }).svg.match(/<rect x="-3.8" y="-17"/g) || []).length;
+  assert.equal(flats({ key: 'F', bars: 'free', music: 'F4/w | K:Dm D4/w |' }), 1);
+});
+
+test('an augmented unison shows both signs and triads stay in range', () => {
+  const svg = M.engrave({ music: '[C4 C#4]/w |' }, { width: 300 }).svg;
+  assert.equal((svg.match(/<rect x="-3" y="-13"/g) || []).length, 1);
+  assert.equal((svg.match(/<rect x="-2.8" y="-11.5"/g) || []).length, 1);
+  for (let seed = 1; seed < 60; seed++) {
+    for (const q of M.generate({ type: 'triad', inversions: true, accidentals: true }, seed)) {
+      for (const p of M.parse.voice(q.show.music).bars[0].events[0].pitches) assert.ok(T.diatonic(p) <= T.diatonic(T.parsePitch('A5')), q.show.music);
+    }
+  }
+});
+
+test('a key heard by ear has a reference note and no signature', () => {
+  for (const q of M.generate({ type: 'key', mode: 'hear', count: 6 }, 4)) {
+    assert.equal(q.sound.key, undefined);
+    assert.match(q.sound.music, /^C4\/h r\/h \| /);
+    const first = M.timeline(q.sound, {}).events;
+    assert.ok(Math.abs(first[0].freq - 261.626) < 0.01);
+    assert.equal(T.parseKey(q.answer).tonic.step, T.parsePitch(q.sound.music.split(' | ')[1].split('/')[0]).step);
+  }
+});
+
+// ---------- new notation ----------
+test('labels: roman numerals, figured bass and motion', () => {
+  const l = (s) => plain(T.label(s));
+  assert.deepEqual(l('V65/V').columns, [['6', '5']]);
+  assert.equal(l('V65/V').applied, 'V');
+  assert.deepEqual([l('V6/4').columns, l('V6/4').applied], [[['6', '4']], null]);
+  assert.deepEqual(l('6/4 to 5/3').columns, [['6', '4'], ['5', '3']]);
+  assert.deepEqual(l('V8-7').columns, [['8'], ['7']]);
+  assert.deepEqual(l('#6').columns, [['♯6']]);
+  assert.deepEqual(l('64').columns, [['6', '4']]);
+  assert.deepEqual([l('G: ii').key, l('G: ii').numeral], ['G', 'ii']);
+  assert.equal(l('viio7/V').mark, '°');
+  for (const s of ['PAC', 'N.C.', 'vi = G: ii', 'Tonic']) assert.equal(T.label(s), null, s);
+  const out = M.engrave({ music: 'C3/q$"6/4-5/3" D3 |' }, { width: 300 });
+  assert.equal(count(out.svg, 'mn-figure'), 4);
+  assert.equal(count(out.svg, 'mn-dash'), 1);
+});
+
+test('endings are played on their own pass', () => {
+  const order = (music) => plain(M.barOrder(M.parse.score({ music }).meta));
+  assert.deepEqual(order('|: C/w | [1 D/w :| [2 E/w |]'), [0, 1, 0, 2]);
+  assert.deepEqual(order('C/w |: D/w | [1 E/w | F/w :| [2 G/w | A/w || B/w |'), [0, 1, 2, 3, 1, 4, 5, 6]);
+  assert.deepEqual(order('|: C/w | [1,2 D/w :| [3 E/w |]'), [0, 1, 0, 1, 0, 2]);
+  assert.deepEqual(order('|: C/w :| D/w |'), [0, 0, 1]);
+  assert.deepEqual(order('|: C/w | [1 D/w :| [2 E/w | |: F/w :|'), [0, 1, 0, 2, 3, 3]);
+  const svg = M.engrave({ music: '|: C4/w | [1 D4/w :| [2 E4/w |]' }, { width: 600 }).svg;
+  assert.deepEqual(texts(svg, 'mn-volta-label'), ['1.', '2.']);
+  // one bracket over an ending of two bars: a line, a hook at each end and the number
+  const long = M.engrave({ music: '|: C4/w | [1 D4/w | E4/w :| [2 F4/w |]' }, { width: 800 }).svg;
+  assert.equal(count(long, 'mn-volta'), 5);
+});
+
+test('fermata, staccato, accent and dynamics are drawn and heard', () => {
+  const spec = { time: '4/4', tempo: 60, music: 'C4/q!p D4!staccato E4!accent F4!fermata | G4!f A4 B4 C5 |' };
+  const svg = M.engrave(spec, { width: 700 }).svg;
+  for (const cls of ['mn-fermata', 'mn-staccato', 'mn-accent']) assert.equal(count(svg, cls), 1, cls);
+  assert.equal(count(svg, 'mn-dynamic'), 2);
+  const e = M.timeline(spec, {}).events;
+  assert.equal(e[1].dur, 0.5);
+  assert.ok(e[2].gain > e[0].gain && e[4].gain > e[0].gain);
+  assert.equal(e[3].dur, 1.75);
+  assert.equal(e[4].start, 4.75);
+  assert.equal(M.timeline(spec, {}).length, 8.75);
+  const swell = M.timeline({ music: 'C4/q!p!< D4 E4 F4!end!f |' }, {}).events.map((x) => x.gain);
+  assert.ok(swell[0] < swell[1] && swell[1] < swell[2] && swell[2] < swell[3]);
+  assert.equal(count(M.engrave({ music: 'C4/q!< D4 E4!end |' }, { width: 500 }).svg, 'mn-hairpin'), 2);
+  assert.equal(M.timeline({ music: 'C4/q' }, {}).events[0].gain, undefined);
+});
+
+test('brackets, second labels, verses, hyphens, extenders and clef changes', () => {
+  const spec = { music: 'C4/q&"Phrase"_"mor-"_"eve-" D4_"ning"_"ning"$"V"$$"G: I"+"PT" E4_"day_" F4 | C:bass C3&end |' };
+  const svg = M.engrave(spec, { width: 800 }).svg;
+  assert.deepEqual(texts(svg, 'mn-span-label'), ['Phrase']);
+  assert.deepEqual(texts(svg, 'mn-lyric'), ['mor', 'eve', 'ning', 'ning', 'day']);
+  assert.equal(count(svg, 'mn-hyphen'), 2);
+  assert.equal(count(svg, 'mn-extender'), 1);
+  assert.deepEqual(texts(svg, 'mn-nct'), ['PT']);
+  // C3 on the bass staff sits in the second space, not below the treble staff
+  assert.ok(svg.includes('scale(.75)'));
+  assert.match(M.describe(spec), /bass clef, C 3 quarter/);
+});
+
+// ---------- harmony exercises ----------
+const chordsOf = (spec) => {
+  const sc = M.parse.score(spec);
+  const voices = sc.staves.flatMap((s) => s.voices.map((v) => v.bars.flatMap((b) => b.events.map((e) => e.pitches[0]))));
+  return voices[0].map((x, i) => voices.map((v) => v[i]));   // [S, A, T, B] per chord
+};
+
+test('every cadence is what it says, in every key, without parallel fifths or octaves', () => {
+  for (const key of Object.keys(M.harmony.SHIFTS)) {
+    for (const type of M.harmony.CADENCES) {
+      for (const voicing of [0, 1]) {
+        const chords = chordsOf(M.harmony.cadenceSpec(key, M.harmony.cadence(type, key, voicing)));
+        assert.equal(chords.length, 4);
+        const roman = chords.map((c) => T.analyze(c.map((p) => T.spell(p)), key) || T.analyze([...c].sort((a, b) => T.semitone(a) - T.semitone(b)).map((p) => T.spell(p)), key));
+        const where = [key, type, voicing, roman.join(' ')].join(' ');
+        const last = plain(roman).slice(2).map((r) => r.toUpperCase().replace(/[0-9]/g, ''));
+        assert.equal(roman[0].toUpperCase(), 'I', where);
+        if (type === 'authentic') assert.deepEqual(last, ['V', 'I'], where);
+        if (type === 'plagal') assert.deepEqual(last, ['IV', 'I'], where);
+        if (type === 'half') assert.equal(last[1], 'V', where);
+        if (type === 'deceptive') assert.deepEqual(last, ['V', 'VI'], where);
+        for (let i = 1; i < 4; i++) {
+          for (let a = 0; a < 4; a++) {
+            assert.ok(T.semitone(chords[i][a]) >= T.midi('E2') - 12 && T.semitone(chords[i][a]) <= T.midi('A5') - 12, where + ' range');
+            for (let b = a + 1; b < 4; b++) {
+              assert.ok(T.semitone(chords[i][a]) >= T.semitone(chords[i][b]), where + ' crossed');
+              const gap = (c) => (T.semitone(c[a]) - T.semitone(c[b])) % 12;
+              const moved = T.semitone(chords[i][a]) !== T.semitone(chords[i - 1][a]) && T.semitone(chords[i][b]) !== T.semitone(chords[i - 1][b]);
+              if (moved && [0, 7].includes(gap(chords[i]))) assert.notEqual(gap(chords[i]), gap(chords[i - 1]), where + ' parallel ' + i + ' ' + a + b);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+test('harmony questions are well formed and their answers are right', () => {
+  for (let seed = 1; seed < 25; seed++) {
+    for (const q of M.generate({ type: 'roman', inversions: true, count: 8 }, seed)) {
+      const notes = M.parse.voice(q.show.music).bars[0].events[0].pitches;
+      const want = T.roman(q.answer, q.key).pitches;
+      assert.deepEqual(plain(notes).map((p) => T.spell(p, false)), plain(want).map((p) => T.spell(p, false)), q.key + ' ' + q.answer);
+      assert.ok(q.choices.includes(q.answer));
+      assert.ok(M.isRight(q, q.answer));
+    }
+    for (const q of M.generate({ type: 'inversion', types: ['major', 'minor', 'dominant7'], count: 8 }, seed)) {
+      const notes = plain(M.parse.voice(q.show.music).bars[0].events[0].pitches);
+      assert.equal(String(T.identifyChord(notes).inversion), q.answer);
+    }
+  }
+});
+
+test('written chords, scales and signatures are judged by their notes', () => {
+  const chord = { input: 'chord', answer: 'E4 G4 C5' };
+  assert.ok(M.isRight(chord, 'E3 C4 G4'));
+  assert.ok(!M.isRight(chord, 'C4 E4 G4'), 'wrong bass');
+  assert.ok(!M.isRight(chord, 'E4 G4'));
+  const scale = { input: 'sequence', answer: 'D4 E4 F#4 G4' };
+  assert.ok(M.isRight(scale, 'D3 E3 F#3 G3'));
+  assert.ok(!M.isRight(scale, 'D4 E4 F4 G4'));
+  assert.ok(!M.isRight(scale, 'D4 E3 F#4 G4'), 'wrong octave inside');
+  const signs = { input: 'signs', answer: 'F# C#' };
+  assert.ok(M.isRight(signs, 'F#5 C#5'));
+  assert.ok(!M.isRight(signs, 'C#5 F#5'), 'out of order');
+  assert.ok(M.isRight({ input: 'signs', answer: '' }, ''));
+  for (const spec of [{ type: 'triad', answer: 'write', inversions: true }, { type: 'scale', answer: 'write' }, { type: 'key', answer: 'write' }, { type: 'roman', answer: 'write' }]) {
+    for (const q of M.generate(spec, 3)) assert.ok(M.isRight(q, q.answer), JSON.stringify(q));
+  }
+});
+
+// ---------- the page code, on a stand-in for the DOM ----------
+test('every widget and every kind of exercise mounts and answers without errors', () => {
+  class El {
+    constructor(tag, attrs, kids) {
+      Object.assign(this, { tag, attrs: {}, kids: [], on: {}, dataset: {}, listeners: this, clientWidth: 600, value: '', className: '', textContent: '' });
+      this.style = { setProperty() {} };
+      this.classList = { add() {}, remove() {}, toggle() {}, contains: (c) => this.className.split(' ').includes(c) };
+      for (const [k, v] of Object.entries(attrs || {})) {
+        if (k === 'text') this.textContent = v;
+        else if (k === 'class') this.className = v;
+        else this.setAttribute(k, v);
+      }
+      this.append(...kids);
+    }
+    get childNodes() { return this.kids; }
+    get lastElementChild() { return this.kids[this.kids.length - 1]; }
+    get selectedOptions() { return [this.kids.find((o) => o.attrs.value === this.value) || this.kids[0]]; }
+    get options() { return this.kids; }
+    setAttribute(k, v) { this.attrs[k] = String(v); if (k.startsWith('data-')) this.dataset[k.slice(5)] = String(v); if (k === 'value') this.value = v; }
+    removeAttribute(k) { delete this.attrs[k]; }
+    append(...kids) { this.kids.push(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); }
+    insertBefore(a) { this.kids.unshift(a); }
+    replaceChildren(...kids) { this.kids = []; this.append(...kids); }
+    addEventListener(type, fn) { this.on[type] = fn; }
+    all() { return [this, ...this.kids.filter((k) => k instanceof El).flatMap((k) => k.all())]; }
+    is(sel) { return sel === 'select' ? this.tag === 'select' : this.className.split(' ').includes(sel.slice(1)); }
+    querySelector(sel) { return sel.startsWith(':scope') ? this.spec : this.all().find((e) => e !== this && e.is(sel)) || new El('div', {}, []); }
+    querySelectorAll(sel) { return this.all().filter((e) => e.is(sel)); }
+    focus() {}
+    getBoundingClientRect() { return { top: 0, height: 100 }; }
+  }
+  const saved = {};
+  let register;
+  const Page = {
+    options: () => JSON.parse(read('package.json'), (k, v) => (v && typeof v === 'object' && 'default' in v && 'description' in v ? v.default : v)).options,
+    define: (n, d) => { register = d; },
+    store: { get: (k, d) => (k in saved ? saved[k] : d), set: (k, v) => { saved[k] = v; } },
+    emit() {},
+    h: (tag, attrs, ...kids) => new El(tag, attrs, kids),
+  };
+  const ctx = vm.createContext({
+    Study: Page, window: { addEventListener() {} }, requestAnimationFrame: (f) => f(),
+    document: { createElementNS: (ns, tag) => new El(tag, {}, []), addEventListener() {} },
+  });
+  for (const f of JSON.parse(read('package.json')).js) vm.runInContext(read(f), ctx, { filename: f });
+  Page.music.audio.supported = () => true;
+  Page.music.audio.play = () => true;
+  Page.music.audio.stop = () => {};
+  assert.ok(register);
+
+  const mount = (cls, spec) => {
+    const host = new El('div', { class: 'widget ' + cls, 'data-id': 'q' + Math.random() }, []);
+    host.spec = { type: 'application/json', textContent: JSON.stringify(spec) };
+    Page.music.mount(host);
+    const broken = host.all().find((e) => e.className === 'mn-error');
+    assert.equal(broken && broken.textContent, undefined, cls + ' ' + JSON.stringify(spec));
+    return host;
+  };
+  mount('mn-score', { music: 'C4/q!p D4!fermata E4&"a" F4&end |', title: 't' });
+  mount('mn-rhythm', { rhythm: 'q e e | h' });
+  mount('mn-keyboard', { temperaments: true, marked: ['C4'] });
+  for (const kind of ['interval', 'chord', 'scale']) mount('mn-explore', { kind });
+  mount('mn-fifths', { key: 'D' });
+  const specs = [];
+  for (const type of Page.music.EXERCISES) specs.push({ type }, { type, mode: 'hear' });
+  for (const type of ['note', 'interval', 'triad', 'scale', 'key', 'roman']) specs.push({ type, answer: 'write' });
+  specs.push({ type: 'interval', answer: 'write', input: 'keys' });
+  for (const spec of specs) {
+    const host = mount('mn-quiz', Object.assign({ count: 2, seed: 3 }, spec));
+    // press Play and whatever gives an answer: a choice, Check or a key
+    const press = (test) => host.all().filter(test).forEach((e) => e.on.click && e.on.click({ clientY: 40 }));
+    press((e) => e.is('.mn-play'));
+    press((e) => e.is('.mn-choice') || e.is('.mn-key') || e.textContent === 'Check');
+    const verdict = host.all().find((e) => e.className.startsWith('mn-verdict'));
+    assert.match(verdict.className, /mn-verdict (ok|no)/, JSON.stringify(spec));
+    press((e) => e.textContent === 'Next');
+    press((e) => e.textContent === 'New questions');
+  }
 });

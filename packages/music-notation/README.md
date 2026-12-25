@@ -5,23 +5,29 @@
 Draws staff notation from a short text spec (every symbol is an SVG path drawn by the package, so no
 music font is needed) and adds the tools that go with it:
 
-- **Scores**: treble, bass, alto, tenor, octave-down treble and one-line rhythm staves; key and time
-  signatures (compound, additive, common, cut); whole to sixteenth notes, dots, chords, rests, ties,
-  slurs, tuplets, accidentals (double and courtesy), ledger lines, beams, two voices, grand staff,
-  repeats, chord symbols, roman numerals with stacked figures, lyrics, fingerings, note names, counts and
-  highlighted notes. Long pieces break into systems to fit the column.
+- **Scores**: treble, bass, alto, tenor, octave-down treble and one-line rhythm staves, with clef changes;
+  key and time signatures (compound, additive, common, cut); whole to sixteenth notes, dots, chords, rests,
+  ties, slurs, tuplets, accidentals (double and courtesy), ledger lines, beams, two voices, grand staff,
+  repeats with first and second endings, fermata, staccato, accent, dynamics and hairpins, phrase brackets,
+  chord symbols, roman numerals and figured bass in stacked columns, a second analysis row, lyrics in
+  several verses, fingerings, note names, counts and highlighted notes. Long pieces break into systems to
+  fit the column.
 - **Playback** synthesised with Web Audio (no samples): tempo, volume, metronome, notes light up.
 - **Piano keyboard** linked to a staff, with note name, frequency and wavelength.
 - **Explorer** for intervals, chords, scales and modes, and a **circle of fifths**.
 - **Rhythm** figures with a count under every note.
-- **Exercises**: identify or hear a note, interval, chord, scale, key signature or rhythm, or write a
-  note on the staff or keyboard. Questions come from a range and a seed; answers are saved.
+- **Exercises**: identify or hear a note, interval, chord, scale, key or rhythm; name a chord's roman
+  numeral or position; identify a cadence; write a note, interval, chord, scale or key signature on the
+  staff (or a note on the keyboard). Questions come from a range and a seed; answers are saved.
 
 Music is one use. The same pieces serve acoustics (frequency, wavelength, tuning ratios) and language
 work (syllable timing against a beat).
 
-`study.py check` reads every spec, reports mistakes with the file and line, and reports bars whose note
-lengths do not add up to the time signature.
+`study.py check` reads every spec (those inside `<template>` too) and reports, with the content file and
+line where the spec was written: unreadable specs, bars whose note lengths do not add up, ties that lead
+to a different pitch, and an ending with no repeat sign before the next one. A spec that is not written in
+a content file (made by another package) is named by its built page and first characters. It also *warns*,
+without failing, when a roman numeral does not fit the notes sounding under it (see below).
 
 ## Enable
 
@@ -38,6 +44,7 @@ default. The ones most often changed:
 |---|---|---|
 | `noteNames` | `"letter"` | `"letter"`, `"german"` (H/B) or `"solfege"` (fixed do) |
 | `staffSize` | `9` | height of a staff space in pixels |
+| `checkRoman` | `true` | warn about roman numerals that do not fit their notes |
 | `play`, `tempo`, `volume`, `metronome` | `true`, `96`, `0.7`, `false` | playback |
 | `a4`, `temperament` | `440`, `"equal"` | tuning (`"just"`, `"pythagorean"`) |
 | `speedOfSound` | `343` | m/s, for wavelengths |
@@ -85,13 +92,29 @@ notes starts another staff.
 | `a4`, `temperament`, `tonic` | tuning of this score |
 | `names`, `counts` | print note names or counts under the notes |
 | `noteNames` | naming system for this figure |
-| `pickup` | `true` allows a short first (and last) bar |
+| `pickup` | `true` allows a short first and last bar, and the halves of a bar split at a repeat or double barline. The pickup is not numbered (the next bar is bar 1) and is counted as the end of a full bar |
 | `bars` | `"free"` switches the bar-length check off |
 | `perSystem`, `barNumbers`, `finalBar` | layout: most bars per line; hide numbers; close with a final barline |
 | `title`, `caption`, `description` | text above and below; `description` replaces the generated accessible name |
+| `checkRoman` | `false`: do not warn about this score's roman numerals (for suspensions, passing notes and the like written on purpose) |
 | `rhythm`, `syllables` | shorthand for a rhythm: durations only, one syllable per note (`_` skips one) |
 
 ### Note syntax
+
+Playback follows repeats and endings, dynamics, hairpins, accents, staccato and fermatas.
+
+**Labels (`$"…"` and `$$"…"`).** A roman numeral is `I`–`VII` in either case (also `N`, `Ger`, `It`, `Fr`,
+`Cad`), with `b` or `#` before it, `°` (or `o`), `ø`, `+`, `M`, then figures, then `/V` for an applied chord;
+`G:` in front names a key. Figures alone are figured bass. `65`, `64` … stack; `6/4` or `6 4` stack too
+(a slash before a digit stacks, before a numeral applies). `-`, `–` or ` to ` starts the next column, so
+`6/4 to 5/3` and `8-7` read across. `#`, `b`, `n` may stand before or after a figure or alone. Anything else
+(`PAC`, `N.C.`) is printed as written.
+
+**Roman-numeral warnings.** For a label with one column of figures, where at least two different notes are
+sounding and a key is known (`key`, `K:` or a `G:` prefix, which also applies to the labels after it), the
+chord the label spells is compared with the notes: all must belong to it, the lowest must be its bass and,
+where three or more different notes sound, its root must be there. Figured bass, motions and augmented sixths are not judged. Switch it off with
+`"checkRoman": false` on the score, or with the package option.
 
 Pitches are written **as they sound**, with a capital letter and an octave (middle C is `C4`): in G major
 write `F#4`; the key signature decides whether a sign is drawn. A `treble-8` part is also written as it
@@ -111,11 +134,21 @@ sounds. Octave and duration carry over from the previous note.
 | `;` | break a beam |
 | `\|` `\|\|` `\|]` `\|:` `:\|` | barlines and repeats |
 | `K:Eb` `M:2/4` | key or time change at the start of a bar |
+| `C:bass` | clef change before the next note (also `treble`, `alto`, `tenor`, `treble-8`) |
+| `[1` … `[2` | first and second (or `[1,2`, `[3`) endings, at the start of a bar |
 | `@"C7"` | chord symbol above |
+| `+"PT"` | small label above the note (passing tone, suspension …) |
 | `$"V65"` `$"viio7/V"` | roman numeral below, figures stacked |
-| `_"la"` | lyric or syllable below |
+| `$"6"` `$"6/4-5/3"` `$"#6"` `$"V4-3"` | figured bass and suspensions (below) |
+| `$$"G: ii"` | a second row under the first, e.g. a pivot chord in the new key |
+| `_"la"` | lyric below; repeat it for further verses (`_""` skips one) |
+| `_"ri-"` `_"run_"` | a syllable followed by a hyphen, or by an extender line to the end of its melisma |
 | `^"3"` | fingering |
 | `*` | highlight |
+| `!p` `!mf` `!ff` … | dynamic: `ppp pp p mp mf f ff fff fp sfz` |
+| `!<` `!>` … `!end` | crescendo or diminuendo hairpin, from this note to the note with `!end` or the next dynamic |
+| `!fermata` `!staccato` `!accent` | pause, detached, accented |
+| `&"Phrase 1"` … `&end` | bracket with a label over the notes from one to the other (they may nest) |
 
 ### Keyboard, explorer, circle
 
@@ -136,20 +169,31 @@ sounds. Octave and duration carry over from the previous note.
 
 | Key | Meaning |
 |---|---|
-| `type` | `note`, `interval`, `triad`, `scale`, `key`, `rhythm` |
+| `type` | `note`, `interval`, `triad`, `scale`, `key`, `rhythm`, `roman`, `inversion`, `cadence` |
 | `mode` | `see` (default) or `hear` (listen, then choose) |
 | `count`, `seed` | number of questions; the same seed gives the same set |
 | `clef`, `clefs`, `range` | where the notes lie, e.g. `"range": ["C4", "A5"]` |
 | `accidentals`, `inversions` | allow sharps and flats; inverted chords |
-| `types` | interval codes (`"m3"`, `"P5"`), chord qualities, scale names or keys to draw from |
+| `types` | interval codes (`"m3"`, `"P5"`), chord qualities (`triad`, `inversion`), scale names, keys, roman numerals (`"ii6"`) or cadences (`authentic half plagal deceptive`) to draw from |
 | `choices` | how many answers to offer |
-| `answer`, `input` | `"write"` (note and interval) with `"input": "staff"` (default) or `"keys"` |
+| `answer`, `input` | `"write"` (`note`, `interval`, `triad`, `scale`, `key`, `roman`); `"input": "keys"` answers on a keyboard (note and interval only) |
+| `keys` | keys for `roman` and `cadence`, e.g. `["C", "Am"]`; cadences are written in `C G F D Bb Eb A Am Em Dm Bm Gm Cm F#m` |
 | `time`, `cells`, `tempo` | rhythm questions: metre and the beat patterns to combine, e.g. `["q", "e e", "r/q"]` |
 
 Interval codes: `P` perfect, `M` major, `m` minor, `A` augmented, `d` diminished, then the number.
 Chord qualities: `major minor diminished augmented major7 dominant7 minor7 half-diminished7 diminished7
 minor-major7`. Scales: `major natural-minor harmonic-minor melodic-minor dorian phrygian lydian
 mixolydian aeolian locrian major-pentatonic minor-pentatonic blues whole-tone chromatic`.
+
+| Type | Shown or heard | Answered |
+|---|---|---|
+| `key` with `"mode": "hear"` | a C, then the scale; no signature is shown | choose the key |
+| `roman` | a chord under a key signature, or (ear) I–IV–V–I and then the chord | choose the numeral |
+| `inversion` | a chord, or (ear) its notes one by one and together; `augmented` and `diminished7` are refused by ear, their positions sound alike | choose the position |
+| `cadence` | four chords in four parts beginning on the tonic, by sight or ear | choose the cadence |
+| `triad`/`roman` written | a root, quality and position, or a numeral and key | place the notes on the staff; any octave and spacing, right note lowest |
+| `scale` written | first note and scale | the notes in order, going up, octave included |
+| `key` written | the key | the sharps or flats in their order |
 
 Answers are stored per `data-id` and each emits the core `quiz:answer` event
 (`{ id, index, correct, source: 'music-notation' }`).
@@ -158,18 +202,28 @@ Answers are stored per `data-id` and each emits the core `quiz:answer` event
 
 Everything is under `Study.music`.
 
-- `theory` (no DOM): `parsePitch`, `spell`, `midi`, `noteName`, `enharmonics`, `interval`, `transpose`,
+- `theory` (no DOM): `label`, `figureColumns`, `parsePitch`, `spell`, `midi`, `noteName`, `enharmonics`, `interval`, `transpose`,
   `scale`, `chord`, `invert`, `identifyChord`, `parseKey`, `signature`, `circle`, `roman`, `analyze`,
   `frequency`, `wavelength`, `cents`, `duration`, `timeInfo`, `countAt`, `random`.
-- `parse.voice(text)`, `parse.text(source)`, `parse.score(spec)`, `parse.barProblems(spec)`.
+- `parse.voice(text)`, `parse.text(source)`, `parse.score(spec)`, `parse.barProblems(spec)`,
+  `parse.tieProblems(spec)`, `parse.endingProblems(spec)`, `parse.barNumbers(spec, score)`; `barOrder(score.meta)`.
 - `engrave(spec, { width })` → `{ svg, width, height }`; `describe(spec)` → text.
 - `timeline(spec, { tempo, countIn, held })` → schedule in seconds (`countIn`: bars of clicks first; `held`: a frequency
   that holds unpitched notes for their length); `audio.play(timeline, options)`, `audio.stop()`.
-- `generate(spec, seed)` → exercise questions.
+- `generate(spec, seed)` → exercise questions; `isRight(question, given, byKeyboard)`;
+  `harmony.cadence(type, key, voicing)` → four chords of `[soprano, alto, tenor, bass]`.
 - `mount(element)`; `staff(element, spec)` → `{ set(spec), light(id, on) }`.
 
 ## Limits
 
-No clef changes within a staff, grace notes, articulations, dynamics, hairpins, first and second
-endings, thirty-second notes or cross-staff beams; at most two voices per staff. Text width is
-estimated, so very long labels may sit close together.
+No grace notes, thirty-second notes, cross-staff beams, tenuto or other articulations, pedal or tempo
+marks; at most two voices per staff. A clef change, bracket or dynamic belongs to the voice it is written
+in (write clef changes in the first voice). Endings, key and time changes are read from the first voice of
+the top staff. Dynamics in one voice set the loudness of all parts. Text width is estimated, so very long
+labels may sit close together.
+
+## Files
+
+`theory.js` · `parse.js` · `glyphs.js` · `engrave.js` (layout) · `draw.js` (a line of score) · `marks.js`
+(labels and signs) · `describe.js` · `audio.js` · `exercises.js` and `harmony.js` (questions) · `widgets.js`
+· `quiz.js`; `build.py` and `harmony.py` for the check. `tests/cases.json` is read by both test suites.

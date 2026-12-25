@@ -1,7 +1,7 @@
 /* ==========================================================================
    music-notation / widgets — staff figures with playback, piano keyboard,
-   interval/chord/scale explorer, circle of fifths, rhythm display and
-   generated exercises. See README.md for the markup.
+   interval/chord/scale explorer, circle of fifths and rhythm display; quiz.js
+   adds the exercises. See README.md for the markup.
    Saved state: "mn:<id>" per exercise, "mn:volume". Events: core 'quiz:answer'.
    ========================================================================== */
 (function () {
@@ -13,8 +13,7 @@
   const word = (map, k) => (O[map] && O[map][k] !== undefined ? O[map][k] : k);
   const h = (...a) => Study.h(...a);
   const SVGNS = 'http://www.w3.org/2000/svg';
-  let uid = 0;
-
+  
   // ---------- naming ----------
   function engraveOptions(spec, extra) {
     const system = (spec && spec.noteNames) || O.noteNames || 'letter';
@@ -36,14 +35,15 @@
    */
   function staff(box, spec, opts) {
     opts = opts || {};
+    const extra = Object.assign({}, opts.engrave);
     box.classList.add('mn-staff');
     const scale = (Number(O.staffSize) || 9) / 10;
     let current = spec, seen = 0;
-    const api = { box, svg: null, layout: null };
+    const api = { box, svg: null, layout: null, engraveExtra: extra };
     function draw() {
       const room = box.clientWidth || 640;
       seen = box.clientWidth;
-      const eopts = engraveOptions(current, Object.assign({ width: room / scale }, opts.engrave));
+      const eopts = engraveOptions(current, Object.assign({ width: room / scale }, extra));
       const out = M.engrave(current, eopts);
       api.layout = out;
       const svg = document.createElementNS(SVGNS, 'svg');
@@ -86,7 +86,6 @@
   // ---------- playback controls ----------
   const volume = () => Number(Study.store.get('mn:volume', O.volume));
 
-  const HELD_TONE = 440;   // the pitch of an unpitched rhythm in an ear question
 
   /** A play/stop button (and optional tempo, metronome and volume controls). */
   function player(getSpec, view, o) {
@@ -154,6 +153,14 @@
   }
   const mountRhythm = (host, spec) => mountScore(host, M.parse.expand(Object.assign({ time: '4/4' }, spec)));
 
+  /** A key signature in words that does not name the key. */
+  function signText(show, spec) {
+    const f = T.parseKey(show.key).fifths;
+    if (!f) return t('noSigns');
+    const list = T.signature(f).map((s) => noteName(T.pitch(s.step, s.alter, 4), spec)).join(' ');
+    return t(Math.abs(f) === 1 ? (f > 0 ? 'oneSharp' : 'oneFlat') : (f > 0 ? 'sharps' : 'flats'), { n: Math.abs(f), list });
+  }
+
   // ---------- piano keyboard ----------
   const BLACK = { 1: 1, 3: 1, 6: 1, 8: 1, 10: 1 };
   /** o: { from, to, labels: 'none'|'c'|'all', spec, onPress(pitch, midi) } → { el, mark(midis) } */
@@ -205,6 +212,11 @@
     }
     return {
       el: scroll,
+      /** Scroll the keys so that this note is near the left edge. */
+      show(m) {
+        const b = buttons.get(m);
+        if (b) requestAnimationFrame(() => { scroll.scrollLeft = Math.max(0, b.offsetLeft - 30); });
+      },
       mark(midis) {
         buttons.forEach((b, m) => {
           const on = midis.includes(m);
@@ -295,7 +307,7 @@
     const kbBox = h('div');
     host.append(controls, out, box);
     let pitches = [], current = null, view = null;
-    const clef = spec.clef || (root.octave < 4 ? 'bass' : 'treble');
+    let clef = spec.clef || (root.octave < 4 ? 'bass' : 'treble');
     const build = { interval: (b, x) => T.transpose(b, x), chord: (b, x) => T.chord(b, x), scale: (b, x) => T.scale(b, x) }[kind];
     function update() {
       const base = T.parsePitch(state.root, root.octave);
@@ -324,6 +336,8 @@
           [t('stepsLabel'), pitches.slice(1).map((p, i) => T.interval(pitches[i], p).semitones).join(' ')]];
       }
       out.replaceChildren(...rows.map(([k, v]) => h('span', { class: 'mn-pair' }, h('span', { class: 'k', text: k }), ' ', h('span', { text: v }))));
+      // the clef follows where the notes actually lie (middle C is diatonic step 28)
+      if (!spec.clef) clef = pitches.reduce((a, p) => a + T.diatonic(p), 0) / pitches.length < 28 ? 'bass' : 'treble';
       const list = (d) => pitches.map((p) => T.spell(p) + '/' + d).join(' ');
       const chordTok = '[' + pitches.map((p) => T.spell(p)).join(' ') + ']';
       current = { clef, tempo: spec.tempo || (kind === 'scale' ? 140 : 80), music: kind === 'scale' ? list('q') : kind === 'chord' ? chordTok + '/w' : list('h') + ' ' + chordTok + '/w' };
@@ -397,190 +411,9 @@
     host.append(player(() => current, view, {}));
   }
 
-  // ---------- exercises ----------
-  function choiceText(q, code, spec) {
-    if (q.type === 'note') return noteName(T.parsePitch(code), spec);
-    if (q.type === 'interval') return intervalName(code);
-    if (q.type === 'triad') return word('chordNames', code);
-    if (q.type === 'scale') return word('scaleNames', code);
-    if (q.type === 'key') return keyName(code, spec);
-    return code;
-  }
-  function promptText(q, spec) {
-    if (q.write) {
-      return q.type === 'interval' ? t('writeInterval', { interval: intervalName(q.interval), note: noteName(T.parsePitch(q.from), spec, true) })
-        : t('writeNote', { note: noteName(T.parsePitch(q.pitch), spec, true), clef: word('clefNames', q.clef) });
-    }
-    const cap = q.type[0].toUpperCase() + q.type.slice(1);
-    return q.type === 'key' ? t(q.minor ? 'askKeyMinor' : 'askKeyMajor') : t((q.hear ? 'hear' : 'ask') + cap);
-  }
-
-  /** A key signature in words that does not name the key. */
-  function signText(show, spec) {
-    const f = T.parseKey(show.key).fifths;
-    if (!f) return t('noSigns');
-    const list = T.signature(f).map((s) => noteName(T.pitch(s.step, s.alter, 4), spec)).join(' ');
-    return t(Math.abs(f) === 1 ? (f > 0 ? 'oneSharp' : 'oneFlat') : (f > 0 ? 'sharps' : 'flats'), { n: Math.abs(f), list });
-  }
-
-  /** Staff input for "write" questions: click a line or space, or use the arrow keys. */
-  function staffInput(q, spec, onSubmit) {
-    const clefBottom = { treble: 30, 'treble-8': 23, bass: 18, alto: 24, tenor: 22 }[q.clef];
-    let d = clefBottom + 4, alter = 0;
-    const pitch = () => T.pitch(((d % 7) + 7) % 7, alter, Math.floor(d / 7));
-    const wrap = h('div', { class: 'mn-input', tabindex: 0, role: 'slider', 'aria-label': t('staffInputLabel'), 'aria-valuemin': clefBottom - 6, 'aria-valuemax': clefBottom + 14 });
-    const box = h('div');
-    wrap.append(box);
-    const given = q.from ? T.spell(T.parsePitch(q.from)) + '/w ' : '';
-    const music = () => ({ clef: q.clef, music: given + T.spell(pitch()) + '/w*' });
-    const view = staff(box, music(), { hidden: true, engrave: { minTop: -32, minBottom: 74 } });
-    const sync = () => {
-      view.set(music());
-      wrap.setAttribute('aria-valuenow', d);
-      wrap.setAttribute('aria-valuetext', noteName(pitch(), spec, true));
-    };
-    const move = (next) => { d = Math.max(clefBottom - 6, Math.min(clefBottom + 14, next)); sync(); };
-    wrap.addEventListener('click', (e) => {
-      const svg = view.svg.getBoundingClientRect();
-      const y = (e.clientY - svg.top) * view.layout.height / svg.height - view.layout.tops[0][0];
-      // clef "treble-8" is written an octave above where it sounds, like the engraving
-      move(clefBottom + Math.round((40 - y) / 5));
-    });
-    const accs = [[-1, 'flatLabel'], [0, 'naturalLabel'], [1, 'sharpLabel']];
-    const buttons = accs.map(([a, key]) => {
-      const b = h('button', { type: 'button', class: 'btn', 'aria-pressed': String(a === 0), text: t(key) });
-      b.addEventListener('click', () => setAlter(a));
-      return b;
-    });
-    const setAlter = (a) => { alter = a; buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(accs[i][0] === a))); sync(); };
-    wrap.addEventListener('keydown', (e) => {
-      const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 7, PageDown: -7 }[e.key];
-      if (step) { e.preventDefault(); move(d + step); }
-      else if (e.key === 'b' || e.key === '-') setAlter(-1);
-      else if (e.key === 'n' || e.key === '0') setAlter(0);
-      else if (e.key === '#' || e.key === '+') setAlter(1);
-      else if (e.key === 'Enter') { e.preventDefault(); onSubmit(T.spell(pitch())); }
-    });
-    const go = h('button', { type: 'button', class: 'btn primary', text: t('checkLabel') });
-    go.addEventListener('click', () => onSubmit(T.spell(pitch())));
-    sync();
-    return h('div', null, h('p', { class: 'how', text: t('staffInputHelp') }), wrap, h('div', { class: 'controls' }, buttons, go));
-  }
-
-  /** Whether a given answer code is right for a question. Keyboard input accepts any spelling of the pitch. */
-  function isRight(q, given, byKey) {
-    if (q.write && byKey) return T.midi(given) === T.midi(q.answer);
-    return given === q.answer;
-  }
-
-  function mountQuiz(host, spec) {
-    const id = host.dataset.id || '';
-    const skey = 'mn:' + id;
-    let st = Object.assign({ seed: spec.seed || 1, answers: {}, at: 0 }, (id && Study.store.get(skey, {})) || {});
-    let questions = M.generate(spec, st.seed);
-    const save = () => { if (id) Study.store.set(skey, st); };
-    const byKey = spec.input === 'keys';
-    const body = h('div', { class: 'mn-qbody' });
-    const status = h('p', { class: 'mn-score-line', 'aria-live': 'polite' });
-    const feedback = h('p', { class: 'mn-verdict', 'aria-live': 'polite' });
-    const nav = h('div', { class: 'controls mn-nav' });
-    const prev = h('button', { type: 'button', class: 'btn', text: t('prevLabel') });
-    const next = h('button', { type: 'button', class: 'btn', text: t('nextLabel') });
-    const reset = h('button', { type: 'button', class: 'btn', text: t('resetLabel') });
-    const fresh = h('button', { type: 'button', class: 'btn', text: t('newSetLabel') });
-    nav.append(prev, next, reset, fresh);
-    host.append(status, body, feedback, nav);
-
-    function score() {
-      const done = Object.keys(st.answers).length;
-      const right = questions.filter((q, i) => i in st.answers && isRight(q, st.answers[i], byKey)).length;
-      status.textContent = t('scoreLine', { number: st.at + 1, total: questions.length, right, answered: done });
-    }
-    function verdict(q, given) {
-      const ok = isRight(q, given, byKey);
-      const answer = q.write ? noteName(T.parsePitch(q.answer), spec, true)
-        : q.type === 'rhythm' && q.hear ? t('optionLabel', { n: q.choices.indexOf(q.answer) + 1 }) : choiceText(q, q.answer, spec);
-      feedback.className = 'mn-verdict ' + (ok ? 'ok' : 'no');
-      feedback.textContent = ok ? t('rightText', { answer }) : t('wrongText', { answer });
-    }
-    function answer(q, i, given) {
-      if (i in st.answers) return;
-      st.answers[i] = given;
-      save();
-      if (id) Study.emit('quiz:answer', { id, index: i, correct: isRight(q, given, byKey), source: 'music-notation' });
-      show(true);
-    }
-    function show(after) {
-      M.audio.stop();
-      st.at = Math.max(0, Math.min(questions.length - 1, st.at));
-      const q = questions[st.at], i = st.at, done = i in st.answers;
-      const promptId = 'mn-q' + ++uid;
-      body.replaceChildren(h('p', { class: 'mn-prompt', id: promptId, tabindex: -1, text: promptText(q, spec) }));
-      feedback.textContent = '';
-      feedback.className = 'mn-verdict';
-      const figure = (what, label) => {
-        const box = h('div');
-        body.append(box);
-        return staff(box, what, label === undefined ? undefined : { label });
-      };
-      let view = null;
-      const rhythmPick = q.type === 'rhythm' && q.hear;
-      if (q.write) {
-        if (done) figure({ clef: q.clef, music: (q.from ? T.spell(T.parsePitch(q.from)) + '/w ' : '') + q.answer + '/w*' });
-        else if (byKey) {
-          if (q.from) figure(q.show);
-          const base = T.parsePitch(q.answer);
-          const kb = keyboard({ from: 'C' + (base.octave - 1), to: 'B' + (base.octave + 1), labels: 'none', spec, onPress: (p) => { ping([p], {}); answer(q, i, T.spell(p)); } });
-          body.append(kb.el);
-        } else body.append(staffInput(q, spec, (given) => answer(q, i, given)));
-      } else {
-        if (!q.hear || (done && !rhythmPick)) {
-          // the accessible name lists what is written (pitches, rhythm), as a sighted reader sees it,
-          // never the interval, chord, scale or key name that is being asked for
-          view = figure(done && q.type === 'rhythm' ? Object.assign({}, q.show, { counts: true }) : q.show,
-            q.type === 'key' && !done ? t('signatureOnly', { signs: signText(q.show, spec) }) : undefined);
-        }
-        if (rhythmPick && !done && t('countInHint')) body.append(h('p', { class: 'mn-hint', text: t('countInHint') }));
-        if (q.hear) body.append(player(() => q.sound, view, Object.assign({ label: t('listenLabel') }, rhythmPick ? { countIn: 1, held: HELD_TONE } : null)));
-        const group = h('div', { class: 'mn-choices' + (rhythmPick ? ' mn-rchoices' : ''), role: 'group', 'aria-labelledby': promptId });
-        q.choices.forEach((code, k) => {
-          const b = h('button', { type: 'button', class: 'btn mn-choice', 'data-v': code });
-          if (done) {
-            b.setAttribute('aria-disabled', 'true');
-            if (code === q.answer) b.classList.add('right');
-            else if (code === st.answers[i]) b.classList.add('wrong');
-            if (code === st.answers[i]) b.setAttribute('aria-pressed', 'true');
-          }
-          b.addEventListener('click', () => answer(q, i, code));
-          group.append(b);
-          const mark = done && (code === q.answer || code === st.answers[i])
-            ? h('span', { class: 'mn-mark', 'aria-hidden': 'true', text: t(code === q.answer ? 'rightMark' : 'wrongMark') }) : null;
-          if (rhythmPick) b.append(h('span', { class: 'mn-letter' }, mark, mark ? ' ' : null, t('optionLabel', { n: k + 1 })), h('div'));
-          else b.append(...(mark ? [mark] : []), choiceText(q, code, spec));
-        });
-        body.append(group);
-        if (rhythmPick) {
-          group.querySelectorAll('.mn-choice').forEach((b) => {
-            const view2 = staff(b.lastElementChild, { time: q.time, rhythm: q.rhythms[b.dataset.v], counts: done, barNumbers: false });
-            view2.box.removeAttribute('tabindex');
-          });
-        }
-      }
-      if (done) verdict(q, st.answers[i]);
-      prev.disabled = i === 0;
-      next.disabled = i === questions.length - 1;
-      score();
-      if (after) body.querySelector('.mn-prompt').focus({ preventScroll: true });
-    }
-    prev.addEventListener('click', () => { st.at--; save(); show(); });
-    next.addEventListener('click', () => { st.at++; save(); show(); });
-    reset.addEventListener('click', () => { st.answers = {}; st.at = 0; save(); show(); });
-    fresh.addEventListener('click', () => { st = { seed: st.seed + 1, answers: {}, at: 0 }; questions = M.generate(spec, st.seed); save(); show(); });
-    show();
-  }
-
   // ---------- wiring ----------
-  const KINDS = { 'mn-score': mountScore, 'mn-rhythm': mountRhythm, 'mn-keyboard': mountKeyboard, 'mn-explore': mountExplore, 'mn-fifths': mountFifths, 'mn-quiz': mountQuiz };
+  // quiz.js adds 'mn-quiz'
+  const KINDS = { 'mn-score': mountScore, 'mn-rhythm': mountRhythm, 'mn-keyboard': mountKeyboard, 'mn-explore': mountExplore, 'mn-fifths': mountFifths };
   function mount(host) {
     if (!host || host.dataset.mnDone) return;
     const cls = Object.keys(KINDS).find((c) => host.classList.contains(c));
@@ -589,7 +422,8 @@
     try { KINDS[cls](host, readSpec(host)); } catch (err) { fail(host, err); }
   }
 
-  Object.assign(M, { mount, staff, keyboard, player, isRight, noteName, intervalName, keyName });
+  Object.assign(M, { mount, staff, keyboard, player, noteName, intervalName, keyName });
+  M.ui = { O, t, word, h, signText, noteName, keyName, intervalName, staff, player, keyboard, ping, kinds: KINDS };
   Study.define('music-notation', {
     enhance(root) { Study.$$(root, Object.keys(KINDS).map((c) => '.' + c).join(', ')).forEach(mount); },
   });

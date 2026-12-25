@@ -1,0 +1,49 @@
+{
+  "comment": "Read by both test suites: parse.js and build.py must agree on every case.",
+  "scores": [
+    { "name": "plain bars", "spec": { "time": "4/4", "music": "C4/q D E F | G/h A/q |" }, "short": [2], "ties": 0, "endings": 0 },
+    { "name": "pickup", "spec": { "time": "3/4", "pickup": true, "music": "G4/q | C5/h. | D5/h |" }, "short": [], "ties": 0, "endings": 0, "numbers": [0, 1, 2] },
+    { "name": "bars split at repeats", "spec": { "time": "3/4", "pickup": true, "music": "G4/q |: C5/h. | D5/h :| |: E5/q | F5/h. :|" }, "short": [], "ties": 0, "endings": 0, "numbers": [0, 1, 2, 2, 3] },
+    { "name": "a short bar in the middle", "spec": { "time": "3/4", "pickup": true, "music": "G4/q | C5/h | D5/h. | E5/h |" }, "short": [2], "ties": 0, "endings": 0 },
+    { "name": "first and second endings", "spec": { "time": "2/4", "music": "|: C4/h | [1 D4/h :| [2 E4/h |]" }, "short": [], "ties": 0, "endings": 0 },
+    { "name": "first ending without a repeat sign", "spec": { "time": "2/4", "music": "|: C4/h | [1 D4/h | [2 E4/h |]" }, "short": [], "ties": 0, "endings": 1 },
+    { "name": "tie that changes pitch", "spec": { "key": "G", "time": "2/4", "music": "F#4/h~ | F4/h |" }, "short": [], "ties": 1, "endings": 0 },
+    { "name": "tie respelled", "spec": { "time": "2/4", "music": "G#4/h~ | Ab4/h |" }, "short": [], "ties": 1, "endings": 0 },
+    { "name": "tie into a rest and off the end", "spec": { "time": "2/4", "music": "C4/q~ r/q | C4/h~ |" }, "short": [], "ties": 2, "endings": 0 },
+    { "name": "partial chord tie and octave carried over", "spec": { "time": "3/4", "music": "[C4 E4]/q~ [C4 F4] G5~ | G/h. |" }, "short": [], "ties": 0, "endings": 0 },
+    { "name": "every mark", "spec": { "time": "4/4", "music": "C4/q!mf!<&\"a\" D4!staccato!accent_\"la-\"_\"li_\" C:bass E3!end!fermata$\"6/4-5/3\"$$\"G: I\"+\"PT\" F3!f&end |" }, "short": [], "ties": 0, "endings": 0 },
+    { "name": "force sign before a mark", "spec": { "time": "4/4", "music": "F4!/q F4?!p F4!!ff F4 |" }, "short": [], "ties": 0, "endings": 0 },
+    { "name": "marks in the rhythm shorthand", "spec": { "time": "2/4", "rhythm": "q!f e!accent e | [1 q q!end" }, "short": [], "ties": 0, "endings": 0 }
+  ],
+  "errors": [
+    { "music": "C4/q!loud", "message": "unknown mark" },
+    { "music": "C4/q&end", "message": "without a bracket" },
+    { "music": "C4/q&\"x\"", "message": "unclosed bracket" },
+    { "music": "C4/q [1 D4", "message": "beginning of a bar" },
+    { "music": "C4/q C:bass", "message": "needs a note after it" }
+  ],
+  "spellings": [
+    { "label": "I", "key": "C", "notes": "C E G" },
+    { "label": "V65", "key": "C", "notes": "B D F G" },
+    { "label": "ii6", "key": "G", "notes": "C E A" },
+    { "label": "vii°7", "key": "Am", "notes": "G# B D F" },
+    { "label": "V7/V", "key": "C", "notes": "D F# A C" },
+    { "label": "viio7/V", "key": "C", "notes": "F# A C Eb" },
+    { "label": "V65/V", "key": "Am", "notes": "D# F# A B" },
+    { "label": "iiø65", "key": "Cm", "notes": "F Ab C D" },
+    { "label": "bVI", "key": "C", "notes": "Ab C Eb" },
+    { "label": "N6", "key": "Am", "notes": "D F Bb" },
+    { "label": "IV7", "key": "C", "notes": "F A C E" },
+    { "label": "V6/4", "key": "D", "notes": "E A C#" }
+  ],
+  "romanChecks": [
+    { "name": "right", "spec": { "key": "C", "music": "[C3 E4 G4]/q$\"I\" [F3 A4 C5]$\"IV\" [G3 B4 F5]$\"V7\" [E3 C4 G4]$\"I6\" |" }, "warnings": 0 },
+    { "name": "wrong chord", "spec": { "key": "F", "music": "[G3 E4 D5]/q$\"V65/V\" |" }, "warnings": 1 },
+    { "name": "wrong bass", "spec": { "key": "C", "music": "[E3 C4 G4]/q$\"I\" |" }, "warnings": 1 },
+    { "name": "across two staves", "spec": { "key": "C", "staves": [{ "music": "C5/h |" }, { "clef": "bass", "music": "E3/q$\"I6\" F3$\"V\" |" }] }, "warnings": 1 },
+    { "name": "two voices without the root", "spec": { "key": "G", "music": "[D3 B4]/q$\"I64\" |" }, "warnings": 0 },
+    { "name": "switched off", "spec": { "key": "C", "checkRoman": false, "music": "[D4 E4 F4]/q$\"I\" |" }, "warnings": 0 },
+    { "name": "pivot changes the key that follows", "spec": { "key": "C", "music": "[A3 C4 E4]/q$\"vi\"$$\"G: ii\" [D4 F#4 A4]$\"V\" [G3 B3 D4]$\"I\" |" }, "warnings": 0 },
+    { "name": "a single line, figured bass and plain text are not judged", "spec": { "key": "C", "music": "C3/q$\"I\" [D3 F3]/q$\"6\" [D3 F3]$\"PAC\" [F3 G3]$\"Ger65\" |" }, "warnings": 0 }
+  ]
+}
