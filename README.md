@@ -70,6 +70,7 @@ all come from the page list.
 | `ds-playground` | Playgrounds for data structures, with a counter of the work each operation does |
 | `output-quiz` | "Predict the output" exercises checked line by line |
 | `growth-chart` | Growth curves and operation counts on linear or log axes, with a best-fit curve |
+| `answer-check` | Numeric answers with tolerance and units, short text, select-all, ordering, matching and saved written answers |
 | `page-search` | The home page search also looks inside pages and links to matching sections |
 | `home-progress` | Review meters on the home page |
 | `resume-link` | "Continue: …" link to the last page read |
