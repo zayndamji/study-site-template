@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch:   # on another branch this only checks; publishing happens from main alone
 
 permissions:
   contents: read
@@ -48,16 +48,16 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/browser.cjs demo/dist "$RUNNER_TEMP/scaffold/dist"
       - name: Configure GitHub Pages
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - name: Upload GitHub Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: demo/dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
