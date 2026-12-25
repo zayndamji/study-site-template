@@ -409,7 +409,7 @@ footer.page .spacer { flex: 1; }
   .tablewrap { overflow: visible; }
   .box, table.t tr, .widget { break-inside: avoid; }
   section.note > h2, h3 { break-after: avoid; }
-  details.reveal > .body { display: block; }
+  html:not(.print-folded) details.reveal::details-content { content-visibility: visible; block-size: auto; }
   .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .catalog-group { break-inside: avoid; }
 }

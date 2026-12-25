@@ -21,7 +21,7 @@ The script adds an **Expand all / Collapse all** button to the top bar, **opens 
 | `toggle` | `true` | Top-bar expand/collapse button (only on pages with folds) |
 | `expandLabel` / `collapseLabel` | `"Expand all"` / `"Collapse all"` | Its labels |
 | `openOnHash` | `true` | Open folds around link targets |
-| `printOpen` | `true` | Unfold for printing |
+| `printOpen` | `true` | Unfold for printing (core does this on every site); `false` prints folds as they are |
 | `moreIcon` / `checkIcon` | `"▸"` / `"✎"` | Fold markers |
 | `remember` | `false` | Remember opened folds per page |
 

@@ -6,7 +6,6 @@ import html as _html
 import importlib.util
 import json
 import re
-import string
 import sys
 from pathlib import Path
 
@@ -87,6 +86,7 @@ DEFAULTS = {
         'quizCountOne': '1 question',
         'skipLink': 'Skip to content', 'switchPage': 'Switch page', 'searchLabel': 'Search pages', 'searchKeyHint': 'Press / to search',
         'filterLabel': 'Filter pages', 'showEverything': 'Show everything',
+        'scrollRegion': 'Scrollable content',
         'matches': '{n} matching pages', 'matchesOne': '1 matching page',
     },
     'kinds': {},
@@ -101,7 +101,7 @@ KIND_DEFAULTS = {
     'short': None,
     'file': '{kind}-{id}.html',
     'source': '{kind}s/{id}.html',
-    'storageKey': '{id}',
+    'storageKey': None,    # None = "{id}" for the first kind, "{kind}-{id}" for the others
     'eyebrow': '{noun} {badge}',
     'rail': 'Sections',
     'review': True,
@@ -128,16 +128,27 @@ def esc(s) -> str:
     return _html.escape('' if s is None else str(s), quote=True)
 
 
-class _SafeDict(dict):
-    def __missing__(self, key):
-        return '{' + key + '}'
+_FIELD = re.compile(r'\{\{|\}\}|\{(\w+)(?::([^{}]*))?\}')
 
 
 def fmt(template, **vals) -> str:
-    """str.format that leaves unknown {fields} alone instead of raising."""
-    if template is None:
-        return ''
-    return string.Formatter().vformat(str(template), (), _SafeDict(vals))
+    """Fill {field} and {field:spec}; {{ and }} print braces. Unknown fields and any other braces are
+    left as written, so text with braces of its own never raises."""
+    def one(m):
+        if m.group(0) in ('{{', '}}'):
+            return m.group(0)[0]
+        if m.group(1) not in vals:
+            return m.group(0)
+        try:
+            return format(vals[m.group(1)], m.group(2) or '')
+        except (TypeError, ValueError):
+            return m.group(0)
+    return '' if template is None else _FIELD.sub(one, str(template))
+
+
+def fill(html, **vals) -> str:
+    """Fill known {field}s in a block of HTML and leave every other brace alone (CSS, code, sets)."""
+    return re.sub(r'\{(\w+)\}', lambda m: str(vals[m.group(1)]) if m.group(1) in vals else m.group(0), html)
 
 
 # --------------------------------------------------------------------------- config
@@ -194,7 +205,7 @@ def normalize_kinds(cfg: dict) -> dict:
 def normalize_pages(cfg: dict, warn) -> list:
     kinds = cfg['kinds']
     default_kind = next(iter(kinds))
-    seen = set()
+    seen, files = set(), {}
     pages = []
     variant = (cfg.get('variant') or {}).get('name', DEFAULT_VARIANT)
     for i, raw in enumerate(cfg.get('pages') or []):
@@ -218,7 +229,14 @@ def normalize_pages(cfg: dict, warn) -> list:
         vals = dict(id=e['id'], kind=e['kind'], noun=k['noun'], short=k['short'])
         e.setdefault('file', fmt(k['file'], **vals))
         e.setdefault('source', fmt(k['source'], **vals))
-        e.setdefault('storageKey', fmt(k['storageKey'], **vals))
+        if e['file'] in files:
+            raise StudyError(f'pages {files[e["file"]]} and {e["kind"]} {e["id"]} would both be written to {e["file"]}; '
+                             'give their kinds different "file" patterns')
+        files[e['file']] = f'{e["kind"]} {e["id"]}'
+        # pages of different kinds often share ids (lecture 01, lab 01): only the first kind uses the bare id
+        auto = 'storageKey' not in e and not k['storageKey']
+        e.setdefault('storageKey', fmt(k['storageKey'] or ('{id}' if e['kind'] == default_kind else '{kind}-{id}'), **vals))
+        e['_autoKey'] = auto and e['kind'] != default_kind
         e['href'] = e['file']
         m = re.match(r'^\D*0*(\d+)$', e['id'])
         e['num'] = int(m.group(1)) if (m and k.get('numbered', True)) else None
@@ -230,6 +248,11 @@ def normalize_pages(cfg: dict, warn) -> list:
     if 'variant' in cfg:
         cfg['variant']['skipped'] = [e['source'] for e in skipped]
     pages = [e for e in pages if e not in skipped]
+    # where the bare id was never shared, readers may have progress saved under it: core.js moves it over
+    ids = [e['id'] for e in pages]
+    for e in pages:
+        if e.pop('_autoKey') and ids.count(e['id']) == 1:
+            e['legacyKey'] = e['id']
     groups = {g['id'] for g in cfg.get('groups') or []}
     for e in pages:
         if e['group'] and groups and e['group'] not in groups:

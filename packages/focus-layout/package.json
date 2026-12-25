@@ -12,7 +12,7 @@
     "expandLabel": { "default": "Expand all", "description": "Toggle label when something is folded." },
     "collapseLabel": { "default": "Collapse all", "description": "Toggle label when everything is open." },
     "openOnHash": { "default": true, "description": "Open the folds around a linked #target (and on in-page link clicks)." },
-    "printOpen": { "default": true, "description": "Unfold everything while printing, then restore." },
+    "printOpen": { "default": true, "description": "Unfold everything while printing, then restore (core does this on every site); false prints folds as they are on screen." },
     "moreIcon": { "default": "▸", "description": "Marker before 'more' fold titles." },
     "checkIcon": { "default": "✎", "description": "Marker before quick-check fold titles." },
     "remember": { "default": false, "description": "Remember which folds a reader opened, per page." }

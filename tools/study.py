@@ -153,7 +153,7 @@ def main(argv=None):
     c = sub.add_parser('check', help='build and verify a site')
     c.add_argument('site', nargs='?', default='.')
     c.add_argument('--no-build', action='store_true', help="check the existing output folder instead of a fresh temporary build")
-    c.add_argument('--page', default=None, help='only report problems in this page (by id)')
+    c.add_argument('--page', default=None, help='only report problems in this page (its id, or kind:id)')
     c.add_argument('--variant', default=None, help='check this entry of site.json "variants"')
     c.add_argument('--all', action='store_true', help='check the main site and every variant')
     c.set_defaults(fn=cmd_check)

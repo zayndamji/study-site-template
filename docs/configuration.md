@@ -58,12 +58,14 @@ page fields.
     "after": "",                          // HTML after the catalog (a help box, a note); site fields allowed
     "afterFile": null                     // or a file under content/ with that HTML
   },
+  "labels": { "reviewMark": "Mark section as reviewed" },  // core reader-facing text; keys in common.py DEFAULTS
   "kinds": {
     "unit": {
       "noun": "Unit", "plural": "Units", "short": "Unit",
       "file": "unit-{id}.html",           // output file name
       "source": "units/{id}.html",        // under content/
-      "storageKey": "{id}",               // progress key (localStorage): changing it loses readers' progress
+      "storageKey": null,                 // progress key (localStorage); null = "{id}" for the first kind and
+                                          // "{kind}-{id}" for the others. Changing it loses readers' progress
       "eyebrow": "{noun} {badge}",
       "rail": "Sections",                 // rail heading
       "review": true,                     // "Mark section as reviewed" buttons + progress
@@ -109,7 +111,8 @@ page fields.
 
 Strings such as `titleFormat`, `eyebrow`, `pageFooter`, `nav.*Long` and kind `file`/`source` accept:
 `{id} {badge} {num} {title} {label} {noun} {short} {plural} {kind} {group} {site} {position} {count} {last}`.
-Unknown fields are left as written.
+Unknown fields and other braces are left as written; `{{` and `}}` print single braces (in `home.after` and
+`home.afterFile` every brace that is not a known field stays as it is, so CSS and code are safe there).
 
 - `{badge}` is the page's display number: its `badge` field, or its id when there is none.
 - `{num}` is the number in the id without leading zeros (`"07"` → `7`), or the id itself when the id

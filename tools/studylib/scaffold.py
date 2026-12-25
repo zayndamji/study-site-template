@@ -47,7 +47,7 @@ def new_site(dest: Path, title='Study Notebook', noun='Unit', demo=False, templa
     if not tpath:
         rel = os.path.relpath(TEMPLATE_DIR, dest)
         tpath = rel if rel.count('..') <= 2 else str(TEMPLATE_DIR)
-    lower = noun.lower()
+    lower = _slug(noun)
     cfg = {
         '$schema': str(Path(tpath) / 'schema' / 'site.schema.json'),
         'template': tpath,

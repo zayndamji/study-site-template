@@ -66,6 +66,8 @@ engine, which keeps pages light and searchable.
 <figure>…<figcaption>…</figcaption></figure>
 ```
 
+Code in `<pre>` or text needs `&lt;` and `&amp;`: a raw `<name>` vanishes from the page (`check` reports it).
+
 Wide content must scroll inside its own container (`.tablewrap`, `.diagram-wrap`, `.mblock`), never the page.
 
 ## Widgets

@@ -63,6 +63,17 @@
     return e;
   }
 
+  // progress saved under a page's old key (before each kind had keys of its own) moves to its new one
+  (data.pages || []).forEach((p) => {
+    if (!p.legacyKey) return;
+    ['reviewed:', 'total:'].forEach((k) => {
+      const old = store.get(k + p.legacyKey, null);
+      if (old === null) return;
+      if (store.get(k + p.storageKey, null) === null) store.set(k + p.storageKey, old);
+      store.remove(k + p.legacyKey);
+    });
+  });
+
   // ---- hand a value to a widget (used by preset rows, worked-example load buttons, page scripts) ----
   const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   function fillControls(target, value) {
@@ -113,6 +124,7 @@
       root = root || document;
       enhanceSteppers(root); enhanceQuizzes(root);
       packages.forEach((p) => { if (p.enhance) { try { p.enhance(root, Study); } catch (err) { console.error('[study] ' + p.name + '.enhance', err); } } });
+      enhanceScrollers(root);
     },
     ready(fn) { if (booted) fn(Study); else readyQueue.push(fn); },
     send,
@@ -319,6 +331,38 @@
     });
   }
 
+  // ---- wide content that scrolls in its own box can be reached and scrolled with the keyboard ----
+  const SCROLLERS = '.tablewrap, table.t, .diagram-wrap, .mblock, .eq, pre, .out';
+  function syncScroller(el) {
+    const wide = el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX);
+    if (wide && !el.hasAttribute('tabindex') && !el.querySelector('a[href], button, input, select, textarea, [tabindex]')) {
+      el.tabIndex = 0; el.dataset.scroller = '';
+      // a table keeps its own role; anything else needs one for its name to be read
+      if (!el.hasAttribute('role') && el.tagName !== 'TABLE') { el.setAttribute('role', 'group'); el.dataset.scroller = 'role'; }
+      if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) { el.setAttribute('aria-label', t('scrollRegion')); el.dataset.scroller += ' name'; }
+    } else if (!wide && el.dataset.scroller !== undefined) {
+      el.removeAttribute('tabindex');
+      if (/role/.test(el.dataset.scroller)) el.removeAttribute('role');
+      if (/name/.test(el.dataset.scroller)) el.removeAttribute('aria-label');
+      delete el.dataset.scroller;
+    }
+  }
+  const scrollWatch = window.ResizeObserver ? new ResizeObserver((list) => list.forEach((e) => syncScroller(e.target))) : null;
+  function enhanceScrollers(rootEl) {
+    $$(rootEl, SCROLLERS).forEach((el) => { if (scrollWatch) scrollWatch.observe(el); else syncScroller(el); });
+  }
+
+  // ---- printing unfolds derivations and answers, then folds them again ----
+  function bindPrint() {
+    if (Study.options('focus-layout').printOpen === false) { document.documentElement.classList.add('print-folded'); return; }
+    let opened = [];
+    window.addEventListener('beforeprint', () => {
+      opened = [...document.querySelectorAll('details.reveal:not([open])')];
+      opened.forEach((d) => { d.open = true; });
+    });
+    window.addEventListener('afterprint', () => { opened.forEach((d) => { d.open = false; }); opened = []; });
+  }
+
   // ---- home catalog: search, filters, "/" shortcut ----
   function initHome() {
     const search = document.getElementById('catalog-search');
@@ -329,16 +373,22 @@
     const empty = document.getElementById('empty-state');
     const normalize = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
     let filter = 'all';
+    // "3", "lecture 3" and "lec 3" ask for a page by number; "x86" or "rfc 9110" do not, because no page
+    // of that number has a noun starting that way. Those are searched as text.
+    const rows = [...document.querySelectorAll('[data-search-row]')];
+    const isNumbered = (row, num) => row.dataset.num !== undefined && row.dataset.num !== '' && Number(row.dataset.num) === Number(num[2])
+      && (!num[1] || (row.dataset.noun || '').split('|').some((n) => normalize(n).startsWith(num[1])));
     function render() {
       const query = normalize(search.value.trim());
-      const num = query.match(/^(?:[a-z]+\.?\s*)?0*(\d+)$/);
+      const asked = query.match(/^(?:([a-z]+)\.?\s*)?0*(\d+)$/);
+      const num = asked && rows.some((r) => !r.hasAttribute('data-never-match') && isNumbered(r, asked)) ? asked : null;
       let count = 0;
       groups.forEach((g) => {
         let visible = 0;
         g.querySelectorAll('[data-search-row]').forEach((row) => {
           const hay = normalize(row.dataset.search);
-          const byNum = num && row.dataset.num !== undefined && row.dataset.num !== '' && Number(row.dataset.num) === Number(num[1]);
-          const matches = !query ? true : row.hasAttribute('data-never-match') ? false : byNum || (!num && query.split(/\s+/).every((w) => hay.includes(w)));
+          const matches = !query ? true : row.hasAttribute('data-never-match') ? false
+            : num ? isNumbered(row, num) : query.split(/\s+/).every((w) => hay.includes(w));
           const inFilter = filter === 'all' || row.dataset.group === filter || row.dataset.kind === filter;
           row.hidden = !matches || !inFilter;
           if (!row.hidden) visible++;
@@ -381,7 +431,7 @@
     const kind = document.body.dataset.kind;
     Study.page = Study.pages.find((p) => p.id === id && p.kind === kind) || null;
     if (Study.page) store.set('last-page', Study.page.href);
-    bindTheme(); bindPicker(); initRail(); initHome();
+    bindTheme(); bindPicker(); bindPrint(); initRail(); initHome();
     packages.forEach((p) => { if (p.init) { try { p.init(Study); } catch (err) { console.error('[study] ' + p.name + '.init', err); } } });
     booted = true;
     Study.enhance(document);

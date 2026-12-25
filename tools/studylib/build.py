@@ -9,7 +9,7 @@ import shutil
 from html.parser import HTMLParser
 from pathlib import Path
 
-from .common import (CORE_DIR, StudyError, esc, fmt, in_variant, load_config, log, normalize_kinds,
+from .common import (CORE_DIR, StudyError, esc, fill, fmt, in_variant, load_config, log, normalize_kinds,
                      normalize_pages, parse_content, resolve_packages)
 
 MARKER = '.study-build'
@@ -326,7 +326,8 @@ def bundle(ctx: Ctx):
                       for n, kd in ctx.kinds.items()},
         },
         'pages': [{k: p.get(k) for k in ('id', 'kind', 'title', 'label', 'description', 'group', 'status',
-                                          'href', 'storageKey', 'num', 'badge')} for p in ctx.pages],
+                                          'href', 'storageKey', 'num', 'badge')} |
+                  ({'legacyKey': p['legacyKey']} if p.get('legacyKey') else {}) for p in ctx.pages],
         'groups': [{'id': g['id'], 'title': g.get('title', g['id'])} for g in ctx.groups],
         'packages': {p.name: browser_options(p) for p in ctx.packages if p.meta['js']},
     }
@@ -366,8 +367,8 @@ def render_unit(ctx: Ctx, page):
         fn = p.hook('content')
         if fn:
             body = fn(ctx, p.options, page, body) or body
-    eyebrow = meta.get('eyebrow', fmt(k.get('eyebrow'), **vals))
-    title = meta.get('title', page['title'])
+    eyebrow = meta.get('eyebrow', fmt(k.get('eyebrow'), **{n: esc(v) for n, v in vals.items()}))
+    title = meta.get('title', esc(page['title']))   # front matter may hold HTML; site.json is plain text
     lede = meta.get('lede', page.get('lede', ''))
     headbits = [f'<header class="page-head">']
     if eyebrow:
@@ -470,7 +471,7 @@ def render_home(ctx: Ctx):
         _, after_html, after_styles = ctx.read_content(home['afterFile'])
         after = '\n'.join(after_styles) + after_html + after
     if after:
-        main += f'\n<div class="home-after">{fmt(after, **sv)}</div>'
+        main += f'\n<div class="home-after">{fill(after, **sv)}</div>'
     doc = ctx.render_document(title=cfg['site']['title'], main=main, kind='home', rail=False, body_class='home')
     # the home page uses a full-width main instead of the reading column
     doc = doc.replace('<div class="layout no-rail">\n<article id="main">', '<main class="home-main" id="main">', 1)
@@ -484,12 +485,13 @@ def default_row(ctx: Ctx, p, extra_class='', state='', flag=''):
     k = ctx.kinds[p['kind']]
     search = ' '.join(str(x) for x in (p['id'], p['badge'] if p['badge'] != p['id'] else '', p['title'], p['label'], p['description'], p['keywords'],
                                         ctx.group_title(p['group']), p.get('noun') or k['noun']) if x)
+    noun = '|'.join(dict.fromkeys(str(n) for n in (p.get('noun') or k['noun'], p.get('short') or k['short']) if n))
     num = esc(p['badge']) if k.get('numbered', True) else ''
     title_attr = f' title="{esc((p.get("noun") or k["noun"]) + " " + p["badge"] + ": " + p["title"])}"' if p['label'] != p['title'] else ''
     href = f' href="{esc(p["href"])}"' if p['status'] == 'ready' else ''
     tag = 'a' if href else 'div'
     return (f'<li data-search-row data-kind="{esc(p["kind"])}" data-group="{esc(p["group"])}" '
-            f'data-num="{"" if p["num"] is None else p["num"]}" data-unit="{esc(p["storageKey"])}" data-search="{esc(search)}">'
+            f'data-num="{"" if p["num"] is None else p["num"]}" data-noun="{esc(noun)}" data-unit="{esc(p["storageKey"])}" data-search="{esc(search)}">'
             f'<{tag} class="entry {extra_class}"{href}{title_attr}><span class="num">{num}</span>'
             f'<span class="ttl">{esc(p["label"])}{flag}</span><span class="arrow" aria-hidden="true">↗</span>'
             f'<span class="state">{state}</span><span class="sub">{esc(p["description"])}</span></{tag}></li>')
@@ -632,6 +634,8 @@ def build(site_dir: Path, force=False, quiet=False, out_dir=None, copy_static=Tr
     ctx.outputs['index.html'] = render_home(ctx)
     for pages in ctx.call('extra_pages'):
         for rel, text in pages:
+            if rel in ctx.outputs:
+                raise StudyError(f'two pages would both be written to {rel} (a package page and another page)')
             ctx.outputs[rel] = text
     for p in ctx.packages:
         fn = p.hook('finalize')

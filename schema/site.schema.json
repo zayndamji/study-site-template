@@ -36,8 +36,7 @@
             "math": { "type": ["string", "null"] }, "mono": { "type": ["string", "null"] }
           }
         },
-        "variantNames": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Variant names (the main build is \"default\"), as a list or space-separated." },
-    "tokens": {
+        "tokens": {
           "type": "object",
           "properties": {
             "all": { "$ref": "#/$defs/tokens" }, "light": { "$ref": "#/$defs/tokens" }, "dark": { "$ref": "#/$defs/tokens" }
@@ -73,6 +72,7 @@
         "after": { "type": "string" }, "afterFile": { "type": ["string", "null"] }
       }
     },
+    "labels": { "type": "object", "description": "Core reader-facing text; see DEFAULTS in tools/studylib/common.py.", "additionalProperties": { "type": "string" } },
     "kinds": { "type": "object", "additionalProperties": { "$ref": "#/$defs/kind" } },
     "groups": {
       "type": "array",
@@ -117,12 +117,13 @@
     }
   },
   "$defs": {
+    "variantNames": { "type": ["string", "array"], "items": { "type": "string" }, "description": "Variant names (the main build is \"default\"), as a list or space-separated." },
     "tokens": { "type": "object", "additionalProperties": { "type": "string" } },
     "kind": {
       "type": "object",
       "properties": {
         "noun": { "type": "string" }, "plural": { "type": ["string", "null"] }, "short": { "type": ["string", "null"] },
-        "file": { "type": "string" }, "source": { "type": "string" }, "storageKey": { "type": "string" },
+        "file": { "type": "string" }, "source": { "type": "string" }, "storageKey": { "type": ["string", "null"] },
         "eyebrow": { "type": "string" }, "rail": { "type": "string" }, "review": { "type": "boolean" },
         "prevNext": { "type": "boolean" }, "numbered": { "type": "boolean" }, "inPicker": { "type": "boolean" },
         "titleFormat": { "type": ["string", "null"] }, "pageFooter": { "type": ["string", "null"] }

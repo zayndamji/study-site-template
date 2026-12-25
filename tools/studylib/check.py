@@ -5,9 +5,10 @@ are looked up in the site), so several checks can run at once and a large static
 
 Checks (each problem is printed as `file: message`; exit status 1 if any):
   - every HTML page parses with balanced block tags and has unique element ids
-  - local links and #anchors resolve; local images/scripts/styles exist
+  - every tag is a real HTML element, so unescaped code such as <stdio.h> is caught
+  - local links and #anchors resolve; local images, audio, video, frames, scripts and styles exist
   - inline scripts and the bundle pass `node --check` (skipped if node is missing)
-  - quizzes have data-id (unique across the site) and every question's answer is an option
+  - quizzes have data-id (unique across the site) and every question's answer is one of its options
   - steppers contain an ol.steps with items; sections have an id and an h2
   - content files that no page uses
   - unfilled placeholders (%%name%% or {{name}}) left in page text
@@ -16,6 +17,7 @@ With a variant (site.json "variants"), the variant's build is checked: its exclu
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -39,6 +41,13 @@ def _text_only(html):
     return _SCRIPTS.sub('', html)
 
 
+HTML_TAGS = set('''a abbr address area article aside audio b base bdi bdo big blockquote body br button canvas caption center cite
+code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure font footer form
+h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark math menu meta
+meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section
+select slot small source span strike strong style sub summary sup svg table tbody td template textarea tfoot th thead time
+title tr track tt u ul var video wbr'''.split())
+
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
 
 
@@ -50,23 +59,38 @@ class Page(HTMLParser):
         self.quizzes, self.steppers, self.sections = [], [], []
         self._script, self._in_script = None, False
         self._q = None
+        self._foreign = 0   # inside <svg> or <math>, which have elements of their own
+
+    def _collect(self, tag, a):
+        """What every tag is checked for, self-closing or not: a known name and the files it loads."""
+        if tag not in HTML_TAGS and '-' not in tag and not self._foreign:
+            self.problems.append(f'line {self.getpos()[0]}: <{tag}> is not an HTML element (write &lt;{tag}&gt; to show it as text)')
+        if tag in ('img', 'source', 'audio', 'video', 'track', 'iframe', 'embed') and a.get('src'):
+            self.assets.append(a['src'])
+        if tag == 'video' and a.get('poster'):
+            self.assets.append(a['poster'])
+        if tag == 'object' and a.get('data'):
+            self.assets.append(a['data'])
+        if tag in ('img', 'source') and a.get('srcset'):
+            self.assets += [c.split()[0] for c in re.split(r',\s+', a['srcset'].strip()) if c.split()]
+        if tag == 'link' and a.get('href') and a.get('rel') in ('stylesheet', 'icon'):
+            self.assets.append(a['href'])
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        self._collect(tag, a)
+        if tag in ('svg', 'math'):
+            self._foreign += 1
         if a.get('id'):
             self.ids.append(a['id'])
         cls = (a.get('class') or '').split()
         if tag == 'a' and a.get('href'):
             self.links.append(a['href'])
-        if tag in ('img', 'source') and a.get('src'):
-            self.assets.append(a['src'])
-        if tag == 'link' and a.get('href') and a.get('rel') in ('stylesheet', 'icon'):
-            self.assets.append(a['href'])
         if tag == 'script':
             if a.get('src'):
                 self.assets.append(a['src'])
             elif a.get('type') in (None, '', 'text/javascript', 'module'):
-                self._in_script, self._script = True, []
+                self._in_script, self._script, self._module = True, [], a.get('type') == 'module'
         if 'quiz' in cls:
             self.quizzes.append({'id': a.get('data-id'), 'qs': [], 'line': self.getpos()[0]})
         if 'q' in cls and self.quizzes:
@@ -92,15 +116,14 @@ class Page(HTMLParser):
         a = dict(attrs)
         if a.get('id'):
             self.ids.append(a['id'])
-        if tag in ('img', 'source') and a.get('src'):
-            self.assets.append(a['src'])
-        if tag == 'link' and a.get('href') and a.get('rel') in ('stylesheet', 'icon'):
-            self.assets.append(a['href'])
+        self._collect(tag, a)
 
     def handle_endtag(self, tag):
         if tag == 'script' and self._in_script:
-            self.scripts.append((''.join(self._script), self.getpos()[0]))
+            self.scripts.append((''.join(self._script), self.getpos()[0], self._module))
             self._in_script = False
+        if tag in ('svg', 'math'):
+            self._foreign = max(0, self._foreign - 1)
         if tag not in BLOCK or tag in VOID:
             return
         if not self.stack:
@@ -122,22 +145,29 @@ class Page(HTMLParser):
             self._script.append(data)
 
 
-def _node_check(code: str, label: str):
+# one node process for every script: starting node per script takes most of a check's time
+_NODE_JS = r"""
+const vm = require('vm');
+const out = JSON.parse(require('fs').readFileSync(0, 'utf8')).map(([code, module]) => {
+  try { module ? new vm.SourceTextModule(code) : new vm.Script(code); return null; }
+  catch (e) { return String(e); }
+});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def _node_check(scripts):
+    """Syntax problems of [(label, code, is a module)]; nothing when node is missing."""
     node = shutil.which('node')
-    if not node:
-        return None
-    with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
-        f.write(code)
-        name = f.name
-    try:
-        r = subprocess.run([node, '--check', name], capture_output=True, text=True, timeout=60)
-    finally:
-        Path(name).unlink(missing_ok=True)
+    if not node or not scripts:
+        return []
+    r = subprocess.run([node, '--experimental-vm-modules', '--no-warnings', '-e', _NODE_JS],
+                       input=json.dumps([[code, module] for _, code, module in scripts]),
+                       capture_output=True, text=True, encoding='utf-8', timeout=120)
     if r.returncode:
-        msg = (r.stderr or r.stdout).strip().splitlines()
-        detail = next((ln for ln in msg if 'Error' in ln), msg[-1] if msg else 'syntax error')
-        return f'{label}: script syntax error: {detail}'
-    return None
+        return [f'script check failed to run: {(r.stderr or r.stdout).strip()[-300:]}']
+    return [f'{label}: script syntax error: {err}'
+            for (label, _, _), err in zip(scripts, json.loads(r.stdout)) if err]
 
 
 def run_checks(site_dir: Path, rebuild=True, page=None, variant=None) -> int:
@@ -163,6 +193,7 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
     out = ctx.out_dir
     problems: list[str] = []
     parsed: dict[str, Page] = {}
+    scripts: list[tuple] = []   # (label, code, is a module)
     for rel, text in sorted(ctx.outputs.items()):
         if not rel.endswith('.html'):
             continue
@@ -193,11 +224,7 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
         for st in p.steppers:
             if not st['steps']:
                 problems.append(f'{rel}: line {st["line"]}: .stepper has no ol.steps > li items')
-        for i, (code, line) in enumerate(p.scripts):
-            if code.strip():
-                r = _node_check(code, f'{rel}: inline script ending line {line}')
-                if r:
-                    problems.append(r)
+        scripts += [(f'{rel}: inline script ending line {line}', code, module) for code, line, module in p.scripts if code.strip()]
     # quizzes: ids unique across the site (answers are stored by id)
     quiz_ids: dict[str, str] = {}
     for rel, p in parsed.items():
@@ -211,7 +238,9 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
             for j, qq in enumerate(q['qs']):
                 if qq['answer'] is None:
                     problems.append(f'{rel}: quiz "{q["id"]}" question {j + 1} has no data-answer')
-                elif qq['opts'] and qq['answer'] not in qq['opts']:
+                elif not qq['opts']:
+                    problems.append(f'{rel}: quiz "{q["id"]}" question {j + 1} has no options (button[data-v])')
+                elif qq['answer'] not in qq['opts']:
                     problems.append(f'{rel}: quiz "{q["id"]}" question {j + 1}: answer "{qq["answer"]}" is not one of its options')
     # links, anchors, assets
     ids_by_page = {rel: set(p.ids) for rel, p in parsed.items()}
@@ -219,7 +248,7 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
         base = Path(rel).parent
         for href in p.links + p.assets:
             u = urlsplit(href)
-            if u.scheme or href.startswith('//') or href.startswith('mailto:') or href.startswith('javascript:'):
+            if u.scheme or not href or href.startswith('//') or href.startswith('mailto:') or href.startswith('javascript:'):
                 continue
             target = str((base / unquote(u.path)).as_posix()) if u.path else rel
             target = re.sub(r'(^|/)\./', r'\1', target)
@@ -233,9 +262,16 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
     # the bundle
     bundle = out / 'assets' / 'study.js'
     if bundle.exists():
-        r = _node_check(bundle.read_text(encoding='utf-8'), 'assets/study.js')
-        if r:
-            problems.append(r)
+        scripts.append(('assets/study.js', bundle.read_text(encoding='utf-8'), False))
+    problems += _node_check(scripts)
+    # progress keys: two reviewed pages must not share one
+    keys: dict[str, str] = {}
+    for p in ctx.ready_pages():
+        if ctx.kinds[p['kind']].get('review'):
+            if p['storageKey'] in keys:
+                problems.append(f'site.json: {p["kind"]} {p["id"]} and {keys[p["storageKey"]]} share the storageKey '
+                                f'"{p["storageKey"]}", so they would share review progress (use "{{kind}}-{{id}}")')
+            keys[p['storageKey']] = f'{p["kind"]} {p["id"]}'
     # unused content files
     used = {ctx.content_dir / src for src in [p['source'] for p in ctx.pages] + ctx.config['variant'].get('skipped', [])}
     pk_dirs = {ctx.content_dir / (p.options.get('dir') or '') for p in ctx.packages if p.options.get('dir')}
@@ -247,8 +283,10 @@ def _run(site_dir: Path, tmp, page, variant=None) -> int:
     for found in ctx.call('check', ctx.outputs):
         problems += list(found)
     if page is not None:
-        files = {p['file'] for p in ctx.pages if p['id'] == str(page)}
-        sources = {str(Path(ctx.config['build']['contentDir']) / p['source']) for p in ctx.pages if p['id'] == str(page)}
+        # an id, or kind:id where several kinds use the same ids
+        chosen = [p for p in ctx.pages if str(page) in (p['id'], f'{p["kind"]}:{p["id"]}')]
+        files = {p['file'] for p in chosen}
+        sources = {str(Path(ctx.config['build']['contentDir']) / p['source']) for p in chosen}
         if not files:
             print(f'error: no page with id "{page}"')
             return 2

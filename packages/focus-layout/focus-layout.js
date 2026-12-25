@@ -43,12 +43,6 @@
         go();
       }
 
-      if (o.printOpen) {
-        let was = [];
-        window.addEventListener('beforeprint', () => { was = folds().map((d) => d.open); folds().forEach((d) => { d.open = true; }); });
-        window.addEventListener('afterprint', () => { folds().forEach((d, i) => { d.open = !!was[i]; }); });
-      }
-
       if (o.remember) {
         const key = 'focus-layout:open:' + page;
         const saved = new Set(S.store.get(key, []));
