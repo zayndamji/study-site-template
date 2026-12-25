@@ -33,6 +33,38 @@
     return t('schematicLabel', { list: list.join(', ') });
   }
 
+  /**
+   * "auto": the drawing shrinks with the column until its text would be smaller than minTextSize,
+   * then scrolls; "width": it always shrinks to the column; "scroll": it keeps its full size.
+   * A box that scrolls says so, shades its cut-off edge and offers to show the whole drawing.
+   */
+  function fitDrawing(view, scroll, svg, width, fit) {
+    const least = fit === 'width' ? 0 : fit === 'scroll' ? width : Math.round(width * Math.min(1, (+O.minTextSize || 9.5) / 13));
+    let whole = false;
+    svg.style.minWidth = least + 'px';
+    if (!least) return;
+    const button = h('button', { type: 'button', class: 'btn circ-fit', 'aria-pressed': 'false', text: t('fitLabel') });
+    const cue = h('div', { class: 'circ-cue' }, h('span', { text: t('scrollHint') }), button);
+    cue.hidden = true;
+    view.append(cue);
+    const measure = () => {
+      const over = scroll.scrollWidth > scroll.clientWidth + 1;
+      cue.hidden = !(over || whole);
+      cue.firstChild.hidden = !over;
+      view.classList.toggle('circ-more-right', over && scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1);
+      view.classList.toggle('circ-more-left', over && scroll.scrollLeft > 1);
+    };
+    button.addEventListener('click', () => {
+      whole = !whole;
+      svg.style.minWidth = whole ? '0px' : least + 'px';
+      button.setAttribute('aria-pressed', String(whole));
+      measure();
+    });
+    scroll.addEventListener('scroll', measure);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(scroll);
+    else requestAnimationFrame(measure);
+  }
+
   function mount(host, spec) {
     if (!host || host.dataset.circDone) return null;
     spec = spec || readSpec(host);
@@ -46,15 +78,16 @@
     const scroll = h('div', { class: 'circ-scroll', tabindex: '0', role: 'group', 'aria-label': t('scrollLabel') });
     scroll.innerHTML = drawing.svg;
     const svg = scroll.querySelector('svg');
-    // keep text readable on narrow screens: shrink a little, then scroll
-    svg.style.minWidth = Math.round(drawing.width * 0.82) + 'px';
+    const digits = spec.precision || O.precision || 3;
     const name = description(spec, m);
     svg.setAttribute('role', sim ? 'group' : 'img');
     svg.setAttribute('aria-label', name);
     const groups = new Map();
     svg.querySelectorAll('.circ-c').forEach((g) => groups.set(g.getAttribute('data-cid'), g));
     const script = host.querySelector(':scope > script[type="application/json"]');
-    if (script) script.after(scroll); else host.append(scroll);
+    const view = h('div', { class: 'circ-view' }, scroll);
+    if (script) script.after(view); else host.append(view);
+    fitDrawing(view, scroll, svg, drawing.width, spec.fit);
     const api = { model: m, svg, result: null };
     if (!sim) return api;
 
@@ -63,7 +96,7 @@
     message.hidden = true;
     const status = h('p', { class: 'sr-only', 'aria-live': 'polite' });
     const readout = h('div', { class: 'circ-readout' });
-    scroll.after(controls, message, readout, status);
+    view.after(controls, message, readout, status);
     const emit = () => host.dispatchEvent(new CustomEvent('circuits:change', { bubbles: true, detail: api.result }));
 
     // ---- highlight a part from its row, and the other way round ----
@@ -186,16 +219,16 @@
       const resets = [];
 
       /** A labelled range control; logarithmic when lo and hi are positive and far apart. */
-      function slider(label, lo, hi, value, unit, set) {
+      function slider(label, lo, hi, value, unit, set, places) {
         const log = lo > 0 && hi / lo >= 20;
-        const at = (p) => Number((log ? lo * Math.pow(hi / lo, p / 1000) : lo + ((hi - lo) * p) / 1000).toPrecision(3));
+        const at = (p) => Number((log ? lo * Math.pow(hi / lo, p / 1000) : lo + ((hi - lo) * p) / 1000).toPrecision(places || digits));
         const pos = (v) => Math.round(1000 * (log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo)));
         const input = h('input', { type: 'range', min: 0, max: 1000, step: log ? 1 : 10 });
         const out = h('output', { class: 'circ-out' });
         let current = value;
         const show = (v) => {
           current = v;
-          out.textContent = C.formatSI(v, unit);
+          out.textContent = C.formatSI(v, unit, places || digits);
           input.setAttribute('aria-valuetext', out.textContent);
         };
         const put = (v) => { input.value = String(pos(v)); show(v); };
@@ -230,7 +263,7 @@
         let lo = c.min !== undefined ? C.parseValue(c.min) : passive ? v / 10 : Math.min(0, 2 * v);
         let hi = c.max !== undefined ? C.parseValue(c.max) : passive ? v * 10 : Math.max(0, 2 * v) || 10;
         if (!(hi > lo)) return;
-        const s = slider(t(dep ? 'gainLabel' : 'valueLabel', { name: partName(c) }), lo, hi, v, dep ? '' : unit, (x) => { st.values[c.id] = x; });
+        const s = slider(t(dep ? 'gainLabel' : 'valueLabel', { name: partName(c) }), lo, hi, v, dep ? '' : unit, (x) => { st.values[c.id] = x; }, C.valueDigits(dep ? { value: c.gain, precision: c.precision } : c, digits));
         linked(s.el, c.id);
         sliders.set(c.id, s);
       });
@@ -280,13 +313,16 @@
       const note = h('p', { class: 'circ-note', text: t(ac ? (spec.acValues === 'rms' ? 'rmsNote' : 'peakNote') : 'signNote') });
       readout.append(...[partTable, nodeTable, note].filter(Boolean));
 
-      const show = (z, unit) => {
+      const show = (z, unit, places) => {
+        places = places || digits;
         if (!z) return t('undefinedValue');
-        if (!ac) return C.formatSI(z[0], unit);
+        if (!ac) return C.formatSI(z[0], unit, places);
         const mag = Math.hypot(z[0], z[1]);
         const ang = mag ? (Math.atan2(z[1], z[0]) * 180) / Math.PI : 0;
-        return C.formatSI(mag, unit) + ' ∠ ' + String(Math.round(ang * 10) / 10 || 0).replace('-', '−') + t('degrees');
+        const k = Math.pow(10, 1 + Math.max(0, places - digits));
+        return C.formatSI(mag, unit, places) + ' ∠ ' + String(Math.round(ang * k) / k || 0).replace('-', '−') + t('degrees');
       };
+      const nodeDigits = new Map((spec.nodes || []).filter((n) => n.precision).map((n) => [m.netOf(n.at), n.precision]));
 
       function update(say) {
         const res = C.solve(spec, { model: m, mode: sim, values: st.values, closed: st.closed, frequency: st.frequency, rms: spec.acValues === 'rms' });
@@ -316,9 +352,10 @@
           const c = m.byId[p.id];
           const td = cells.get(p.id);
           if (!td) return;
-          const v = show(p.v, U.voltage), i = show(p.i, U.current);
-          let power = p.p === null ? t('undefinedValue') : C.formatSI(p.p, U.power);
-          if (p.p < 0 && !ac) power = t('delivers', { power: C.formatSI(-p.p, U.power) });
+          const v = show(p.v, U.voltage, c.precision), i = show(p.i, U.current, c.precision);
+          const places = c.precision || digits;
+          let power = p.p === null ? t('undefinedValue') : C.formatSI(p.p, U.power, places);
+          if (p.p < 0 && !ac) power = t('delivers', { power: C.formatSI(-p.p, U.power, places) });
           td[0].textContent = v;
           td[1].textContent = i;
           td[2].textContent = power;
@@ -332,10 +369,12 @@
           if (c.type === 'meter') said.push(partName(c) + ' = ' + (c.kind === 'current' ? i : v));
           if (c.type === 'lamp') said.push(partName(c) + ' ' + power);
         });
-        res.nodes.forEach((n) => {
+        // nodes that differ must not read the same (a bridge a little out of balance)
+        const shown = res.nodes.filter((n) => nodeCells.has(n.net));
+        const texts = C.formatDistinct(shown.map((n) => n.v), (z, d) => (z ? show(z, U.voltage, d) : t('floatingValue')), digits, shown.map((n) => nodeDigits.get(n.net)));
+        shown.forEach((n, k) => {
           const td = nodeCells.get(n.net);
-          if (!td) return;
-          td.textContent = n.v ? show(n.v, U.voltage) : t('floatingValue');
+          td.textContent = texts[k];
           if (labelled.has(n.net)) said.push(n.name + ' = ' + td.textContent);
         });
         if (say) status.textContent = said.length ? said.join(', ') : t('updated');

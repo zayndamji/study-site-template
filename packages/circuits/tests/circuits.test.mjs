@@ -210,3 +210,42 @@ test('drawing: text is escaped, junction dots appear, labels stay clear', () => 
     assert.equal(touching.length, 0, `label at ${label} overlaps ${touching[0]}`);
   });
 });
+
+test('rounding noise on a half does not change the last digit', () => {
+  assert.equal(C.formatSI(4.874999999999999, 'V'), '4.88\u00a0V');
+});
+
+test('a value keeps the digits it was written with', () => {
+  assert.equal(C.valueDigits({ value: '1.002k' }, 3), 4);
+  assert.equal(C.valueDigits({ value: 1000 }, 3), 3);
+  assert.equal(C.valueDigits({ value: '1591.549431' }, 3), 6);
+  assert.equal(C.valueDigits({ value: '1.002k', precision: 2 }, 3), 2);
+  assert.match(C.draw({ components: [R('A', [0, 0], [3, 0], '1.002k')] }).svg, /1\.002\u00a0kΩ/);
+});
+
+test('nearly equal values get digits until they differ', () => {
+  const fmt = (z, d) => C.formatSI(z[0], 'V', d);
+  const plain = (v) => Array.from(v);
+  assert.deepEqual(plain(C.formatDistinct([[2.5, 0], [2.5124, 0]], fmt, 3)), ['2.5\u00a0V', '2.51\u00a0V']);
+  assert.deepEqual(plain(C.formatDistinct([[2.5012, 0], [2.4988, 0], [5, 0]], fmt, 3)), ['2.501\u00a0V', '2.499\u00a0V', '5\u00a0V']);
+  // equal values and pure rounding noise stay short
+  assert.deepEqual(plain(C.formatDistinct([[2.5, 0], [2.5000000000001, 0]], fmt, 3)), ['2.5\u00a0V', '2.5\u00a0V']);
+  assert.deepEqual(plain(C.formatDistinct([[2.5012, 0], [2.4988, 0]], fmt, 3, [3, 3])), ['2.5\u00a0V', '2.5\u00a0V']);
+});
+
+test('an ideal inductor near resonance takes no average power', () => {
+  const res = C.solveAC({ components: [V('V', [0, 0], [0, 4], 1, { kind: 'ac' }), R('R', [0, 0], [4, 0], 10),
+    { type: 'inductor', id: 'L', from: [4, 0], to: [8, 0], value: '10m' },
+    { type: 'capacitor', id: 'C', from: [8, 0], to: [8, 4], value: '1u' }, W([0, 4], [8, 4]), G([4, 4])] }, 1591.55);
+  assert.equal(part(res, 'L').p, 0);
+  assert.equal(part(res, 'C').p, 0);
+  near(part(res, 'R').p, 0.05, 1e-6);
+});
+
+test('an op-amp is named inside its triangle', () => {
+  for (const extra of [{}, { flipY: true }, { rotate: 90 }]) {
+    const svg = C.draw({ components: [{ type: 'opamp', id: 'A2', at: [4, 4], ...extra }] }).svg;
+    const m = /<text class="circ-t" x="([\d.-]+)" y="([\d.-]+)"[^>]*>A2</.exec(svg);
+    assert.ok(Math.hypot(+m[1] - 136, +m[2] - 136) < 24, `${JSON.stringify(extra)}: ${m[1]},${m[2]}`);
+  }
+});

@@ -17,8 +17,8 @@ ROWS = {1: [0], 2: [-1, 1], 3: [-1, 0, 1], 4: [-2, -1, 1, 2]}
 SIDES = ('top', 'bottom', 'left', 'right')
 
 SPEC_KEYS = {'components', 'simulate', 'frequency', 'frequencySlider', 'acValues', 'sliders', 'nodes',
-             'voltages', 'currents', 'resistorStyle', 'gateStyle', 'scale', 'alt', 'truthTable'}
-COMMON = {'type', 'id', 'label', 'side'}
+             'voltages', 'currents', 'resistorStyle', 'gateStyle', 'scale', 'alt', 'truthTable', 'precision', 'fit'}
+COMMON = {'type', 'id', 'label', 'side', 'precision'}
 TURN = {'rotate', 'flipX', 'flipY'}
 KEYS = {
     'wire': {'from', 'to', 'via'},
@@ -49,6 +49,10 @@ def parse_value(v):
     if not m:
         return None
     return float(m.group(1) + (m.group(2) or '')) * _SCALE[m.group(3)] * (-1 if v.strip().startswith('-') else 1)
+
+
+def _digits(v):
+    return isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 9
 
 
 def _point(p):
@@ -128,6 +132,8 @@ def _part_problems(c, simulate):
         out.append('needs "at" as [x, y]')
     if c.get('rotate', 0) not in (0, 90, 180, 270, -90, -180, -270):
         out.append('"rotate" must be 0, 90, 180 or 270')
+    if 'precision' in c and not _digits(c['precision']):
+        out.append('"precision" must be a whole number from 1 to 9')
     if 'side' in c and c['side'] not in SIDES:
         out.append('"side" must be top, bottom, left or right')
     if 'style' in c and c['style'] not in ('zigzag', 'box'):
@@ -176,6 +182,10 @@ def check_spec(spec):
                         ('acValues', ('peak', 'rms'))):
         if key in spec and spec[key] not in values:
             out.append('"%s" must be %s' % (key, ' or '.join('"%s"' % v for v in values)))
+    if 'precision' in spec and not _digits(spec['precision']):
+        out.append('"precision" must be a whole number from 1 to 9')
+    if spec.get('fit', 'auto') not in ('auto', 'width', 'scroll'):
+        out.append('"fit" must be "auto", "width" or "scroll"')
     if simulate == 'ac' and not (parse_value(spec.get('frequency')) or 0) > 0:
         out.append('an AC analysis needs a "frequency" above zero')
     comps = spec.get('components')
@@ -253,6 +263,8 @@ def check_spec(spec):
     if not isinstance(nodes, list) or not all(isinstance(n, dict) and _point(n.get('at')) for n in nodes):
         out.append('"nodes" must be a list of {"at": [x, y], "label": text}')
         nodes = []
+    if any('precision' in n and not _digits(n['precision']) for n in nodes):
+        out.append('a node\'s "precision" must be a whole number from 1 to 9')
     labels = {str(n.get('label')) for n in nodes}
     for _, c in good:
         ctl = c.get('control')

@@ -186,3 +186,25 @@
     </script>
   </div>
 </section>
+<section class="note" id="circ-bridge">
+  <h2><span class="n">09</span> A sensor bridge, drawn as a diamond</h2>
+  <p>A strain gauge in one arm of a bridge changes by a fraction of a percent. The two middle nodes differ
+  by millivolts, so their voltages are shown with enough digits to tell them apart.</p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Strain gauge</div>
+    <script type="application/json">
+    { "simulate": "dc", "sliders": ["Rg"],
+      "components": [
+        { "type": "voltage", "id": "V", "from": [0, 0], "to": [0, 8], "value": 5 },
+        { "type": "wire", "from": [0, 0], "to": [7, 0] },
+        { "type": "resistor", "id": "R1", "from": [7, 0], "to": [3, 4], "value": "350" },
+        { "type": "resistor", "id": "R2", "from": [3, 4], "to": [7, 8], "value": "350" },
+        { "type": "resistor", "id": "R3", "from": [7, 0], "to": [11, 4], "value": "350" },
+        { "type": "resistor", "id": "Rg", "from": [11, 4], "to": [7, 8], "value": "350.7", "min": 348, "max": 352 },
+        { "type": "meter", "id": "M", "from": [3, 4], "to": [11, 4] },
+        { "type": "wire", "from": [7, 8], "to": [0, 8] },
+        { "type": "ground", "at": [7, 8] } ],
+      "nodes": [ { "at": [3, 4], "label": "a" }, { "at": [11, 4], "label": "b" } ] }
+    </script>
+  </div>
+</section>

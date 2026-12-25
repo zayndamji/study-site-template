@@ -98,5 +98,13 @@ class CheckSpec(unittest.TestCase):
         self.assertIn('no <script', problems[1])
 
 
+class FitAndPrecision(unittest.TestCase):
+    def test_keys(self):
+        parts = [{'type': 'resistor', 'id': 'R', 'from': [0, 0], 'to': [3, 0], 'value': '1k', 'precision': 4},
+                 {'type': 'wire', 'from': [0, 0], 'to': [3, 0], 'via': [[0, 2], [3, 2]]}]
+        self.assertEqual(build.check_spec({'components': parts, 'fit': 'width', 'precision': 5}), [])
+        self.assertEqual(len(build.check_spec({'components': parts, 'fit': 'big', 'precision': 0})), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

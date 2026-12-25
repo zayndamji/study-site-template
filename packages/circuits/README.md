@@ -31,6 +31,7 @@ Diodes, transistors and transformers are drawing only.
 | `gateStyle` | `"distinctive"` | or `"rectangular"` (spec `gateStyle`) |
 | `scale` | `34` | Pixels per grid unit (spec `scale`) |
 | `precision`, `locale` | `3`, `""` | Number formatting |
+| `minTextSize`, `scrollHint`, `fitLabel` | `9.5`, …  | Wide drawings (below) |
 | `units`, `degrees`, `meterLetters`, `gateSymbols`, `dffPins`, `muxPins`, `typeNames` | see `package.json` | Symbols and names (give the whole object) |
 | `truthTableMaxBits` | `6` | No truth table above this many inputs plus flip-flops |
 
@@ -54,9 +55,20 @@ Every sentence, label, heading and error message is an option too (`resetLabel`,
 </div>
 ```
 
+### Wide drawings
+A drawing wider than its column first shrinks with it, down to the size at which its text would be
+`minTextSize` pixels; past that it scrolls sideways, with a shaded edge, a line saying so and a
+**Show whole drawing** button. `"fit": "width"` always shrinks to the column; `"fit": "scroll"` never shrinks.
+
+### Precision
+Results have `precision` significant digits (option, or the spec key for one widget; a part or a
+node entry may set its own). A value written with more digits (`"1.002k"`) keeps them, up to 6.
+Node voltages that differ but would read the same get more digits until they can be told apart.
+
 ### The grid
 Points are `[x, y]` in grid units, **y downwards**. Things are connected when they share a point, or when
-a pin or wire end lies on the middle of a wire. Wires that merely cross are not connected. Give two-terminal
+a pin or wire end lies on the middle of a wire. Wires that merely cross are not connected. Two-terminal
+parts and wires may run at any angle (a bridge can be drawn as a diamond). Give two-terminal
 parts a length of at least 2, and keep parts 2 or more units apart.
 
 ### Spec keys
@@ -73,9 +85,12 @@ parts a length of at least 2, and keep parts 2 or more units apart.
 | `resistorStyle`, `gateStyle`, `scale` | Per-drawing versions of the options |
 | `alt` | Accessible name of the drawing (default: a list of its parts) |
 | `truthTable` | `false` hides the truth table |
+| `precision` | Significant digits of this drawing's values and results (1–9) |
+| `fit` | `"auto"` (default), `"width"` or `"scroll"`: see *Wide drawings* |
 
 ### Parts
-Every part but `wire` and `ground` needs a unique `id`. `label` replaces the id in the drawing (`""` hides
+Every part but `wire` and `ground` needs a unique `id`. `precision` (1–9) sets the digits of one part's
+value and results; a `nodes[]` entry takes it too. `label` replaces the id in the drawing (`""` hides
 it); `side` (`top`, `bottom`, `left`, `right`) asks for the label on that side.
 
 **Two terminals**, `"from"` and `"to"`:
@@ -129,7 +144,8 @@ Whether a circuit has a solution is decided in the browser.
 - `solve(spec, { mode, frequency, values, closed, rms })`, `solveDC(spec, o?)`, `solveAC(spec, f, o?)` →
   `{ ok, nodes: [{name, v: [re, im]}], parts: [{id, v, i, p}] }` or `{ ok: false, code, error }`;
 - `logic(spec)` → a simulator with `set(id, v)`, `get(id, pin?)`, `step()`, `reset()`, `state()`, `stable`;
-- `truthTable(spec, maxBits?)`, `model(spec)`, `parseValue("4.7k")`, `formatSI(0.0047, "A")`.
+- `truthTable(spec, maxBits?)`, `model(spec)`, `parseValue("4.7k")`, `formatSI(0.0047, "A", digits?)`,
+  `valueDigits(part, base?)` and `formatDistinct(phasors, fmt, base?, fixed?)` (strings in which different values differ).
 
 A widget takes values from presets or page scripts:
 `Study.send(element, { values: { R1: "4.7k" }, closed: { S1: true }, frequency: 50 }, { fill: false })`

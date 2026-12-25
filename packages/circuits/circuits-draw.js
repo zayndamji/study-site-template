@@ -202,7 +202,7 @@
   }
 
   /** The default value text of a part ("" if it has none). */
-  function valueText(c) {
+  function valueText(c, base) {
     if (c.hideValue) return '';
     if (c.kind === 'dependent' && c.control) {
       const d = c.control;
@@ -215,7 +215,7 @@
     const unit = { resistor: U.resistance, lamp: U.resistance, capacitor: U.capacitance, inductor: U.inductance, voltage: U.voltage, battery: U.voltage, current: U.current }[c.type];
     if (!isFinite(n) || !unit) return String(c.value);
     const ph = c.phase ? ' ∠ ' + String(c.phase).replace('-', '−') + t('degrees') : '';
-    return C.formatSI(n, unit) + ph;
+    return C.formatSI(n, unit, C.valueDigits(c, base)) + ph;
   }
 
   function draw(spec, state) {
@@ -268,7 +268,7 @@
         block(boxOf([a, corner(-half, 0)], 2));
         block(boxOf([corner(half, 0), b], 2));
         c.geo = { a, b, mid, ux, uy, L, half, thick: s.thick };
-        const lines = [name, valueText(c)].filter(Boolean);
+        const lines = [name, valueText(c, spec.precision)].filter(Boolean);
         if (lines.length) queue.push({ c, lines });
       } else if (c.type === 'ground' || c.type === 'port' || c.type === 'input' || c.type === 'clock' || c.type === 'output') {
         const at = P(c.pins[Object.keys(c.pins)[0]]);
@@ -310,7 +310,7 @@
         block(g.rect);
         for (const k in c.pins) block(boxOf([P(c.pins[k]), map(0, C.orient({}, C.localPins(c)[k])[1] * u)], 2));
         const hidden = c.label === undefined && (C.GATES.includes(c.type) || c.type === 'mux');
-        const lines = hidden ? [] : [name, valueText(c)].filter(Boolean);
+        const lines = hidden ? [] : [name, valueText(c, spec.precision)].filter(Boolean);
         if (lines.length) queue.push({ c, lines, rect: g.rect });
       }
     });
@@ -364,8 +364,31 @@
     };
 
     // part labels
+    /** Where an op-amp's name fits inside its triangle, clear of the + and − signs; null if it does not. */
+    function inside(c, w, h) {
+      const at = P(c.center), o0 = C.orient(c, [1, 0]), o1 = C.orient(c, [0, 1]);
+      const X = u * 1.25, Y = u * 1.6;
+      for (const x of [-4, 0, -9, 4]) {
+        const centre = [at[0] + o0[0] * x, at[1] + o0[1] * x];
+        const fits = [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sy]) => {
+          const dx = centre[0] + (sx * w) / 2 - at[0], dy = centre[1] + (sy * h) / 2 - at[1];
+          const lx = o0[0] * dx + o0[1] * dy, ly = o1[0] * dx + o1[1] * dy; // back into the symbol's frame
+          const half = (Y * (X - lx)) / (2 * X) - 1;
+          const onSign = lx < -X + 17 && Math.abs(ly) > u - 9;
+          return lx > -X + 2 && Math.abs(ly) < half && !onSign;
+        });
+        if (fits) return [centre[0] - w / 2, centre[1] - h / 2, centre[0] + w / 2, centre[1] + h / 2];
+      }
+      return null;
+    }
     queue.forEach((q) => {
       const c = q.c, [w, h] = size(q.lines);
+      // an op-amp's name outside the triangle reads as a neighbouring part's
+      const within = c.type === 'opamp' && !c.side && q.lines.length === 1 ? inside(c, w - 2, h - 2) : null;
+      if (within) {
+        parts.get(c).svg.push(block2(within, q.lines));
+        return;
+      }
       let cands;
       if (c.geo) {
         cands = around(c.geo.mid, w, h, branchDirs(c.geo, c.side), c.geo.thick + 6, [0, 14, -14, 28, -28]);

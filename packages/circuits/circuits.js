@@ -89,7 +89,8 @@
 
   const SI = ['f', 'p', 'n', 'µ', 'm', '', 'k', 'M', 'G', 'T'];
   function num(v, digits) {
-    const s = Number(v.toPrecision(digits));
+    // 12 digits first, so that 4.874999999999999 (rounding noise on 4.875) rounds like 4.875
+    const s = Number(Number(v.toPrecision(12)).toPrecision(digits));
     try { return s.toLocaleString(O.locale || undefined, { maximumSignificantDigits: digits }).replace('-', '−'); } catch (e) { return String(s).replace('-', '−'); }
   }
   /** formatSI(0.0047, "A") → "4.7 mA". */
@@ -102,6 +103,41 @@
     if (Math.abs(Number(m.toPrecision(digits))) >= 1000 && e < 4) { m /= 1000; e += 1; }
     // no-break space: a value and its unit stay on one line
     return num(m, digits) + '\u00a0' + SI[e + 5] + (unit || '');
+  }
+  const MAX_AUTO = 6, MAX_DIGITS = 9;
+  /**
+   * Digits to show for a part's value: its own "precision", else the widget's, raised so that a value
+   * the author wrote with more digits ("1.002k") is not rounded away (up to 6).
+   */
+  function valueDigits(c, base) {
+    base = base || O.precision || 3;
+    if (c.precision) return c.precision;
+    const m = /^\s*[+-]?([\d.]+)/.exec(String(c.value === undefined ? '' : c.value));
+    const sig = m ? m[1].replace('.', '').replace(/^0+/, '').replace(/0+$/, '').length : 0;
+    return Math.max(base, Math.min(MAX_AUTO, sig));
+  }
+  /**
+   * Format a list of phasors [re, im] (null = no value) with fmt(z, digits) so that two different
+   * values never read the same: digits are added to the ones that would (up to 9).
+   * fixed[i] pins the digits of entry i.
+   */
+  function formatDistinct(list, fmt, base, fixed) {
+    base = base || O.precision || 3;
+    const digits = list.map((z, i) => (fixed && fixed[i]) || base);
+    const size = Math.max(0, ...list.map((z) => (z ? Math.hypot(z[0], z[1]) : 0)));
+    const differ = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) > size * 1e-7;
+    for (;;) {
+      const out = list.map((z, i) => fmt(z, digits[i]));
+      let more = false;
+      for (let i = 0; i < list.length; i++) {
+        for (let j = 0; j < list.length; j++) {
+          if (i === j || !list[i] || !list[j] || out[i] !== out[j] || !differ(list[i], list[j])) continue;
+          if (!(fixed && fixed[i]) && digits[i] < MAX_DIGITS) { digits[i]++; more = true; }
+          break;
+        }
+      }
+      if (!more) return out;
+    }
   }
   const units = () => Object.assign({ resistance: 'Ω', capacitance: 'F', inductance: 'H', voltage: 'V', current: 'A', power: 'W', frequency: 'Hz' }, O.units || {});
 
@@ -353,7 +389,8 @@
       const i = I[k];
       // an op-amp's current flows out of its output, so what it absorbs is -v·i
       let p = v ? (ac && !o.rms ? 0.5 : 1) * (v[0] * i[0] + v[1] * i[1]) * (e.kind === 'opamp' ? -1 : 1) : i[0] || i[1] ? null : 0;
-      if (p !== null && v && Math.abs(p) < 1e-12 * Math.hypot(v[0], v[1]) * Math.hypot(i[0], i[1])) p = 0;
+      // a power this small beside |v|·|i| is rounding noise (an ideal inductor's average power)
+      if (p !== null && v && Math.abs(p) < 1e-9 * Math.hypot(v[0], v[1]) * Math.hypot(i[0], i[1])) p = 0;
       return { id: e.id, type: e.c.type, v, i, p };
     });
     return {
@@ -486,7 +523,7 @@
   }
 
   Study.circuits = {
-    model, parseValue, formatSI, solve, solveDC, solveAC, logic, truthTable, hasFeedback, orient, localPins, key,
+    model, parseValue, formatSI, valueDigits, formatDistinct, solve, solveDC, solveAC, logic, truthTable, hasFeedback, orient, localPins, key,
     units, TWO, GATES, LOGIC, NONLINEAR, t,
   };
 })();
