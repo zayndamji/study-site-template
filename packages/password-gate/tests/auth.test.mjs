@@ -1,4 +1,4 @@
-// node --test packages/password-gate/tests/  (Node 22.18+ runs the .ts import directly)
+// node --test packages/password-gate/tests/auth.test.mjs  (Node 22.18+ runs the .ts import directly)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

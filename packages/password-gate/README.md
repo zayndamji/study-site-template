@@ -77,7 +77,7 @@ npm ci && npx next build && npx next start --hostname 127.0.0.1 --port 4180
 ```
 
 The app's tests run from the template:
-`node --test packages/password-gate/tests/`.
+`node --test packages/password-gate/tests/auth.test.mjs`.
 
 ## How the app is put together
 
