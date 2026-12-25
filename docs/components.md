@@ -37,7 +37,8 @@ sections:
 | `<span class="ref">…</span>` | small reference label (packages may turn these into chips) |
 
 Math is plain Unicode in a math font (STIX Two by default): `x²`, `∑`, `≤`, `ℝ`, `⇒`. There is no TeX
-engine, which keeps pages light and searchable.
+engine in the core, which keeps pages light and searchable. For fractions, integrals, matrices and anything
+else that needs real layout, turn on the `equations` package: it converts TeX to MathML when the site is built.
 
 ## Boxes
 

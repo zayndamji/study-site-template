@@ -110,6 +110,11 @@ class Build(SiteCase):
         html = self.build(d).outputs['lecture-01.html']
         self.assertIn('<h1>Using &lt;stdio.h&gt; &amp; more</h1>', html)
 
+    def test_markup_in_a_heading_stays_together(self):
+        d = self.site()
+        (d / 'content/units/01.html').write_text('<section class="note" id="a"><h2><span class="n">01</span> The <code>free</code> list</h2></section>', encoding='utf-8')
+        self.assertIn('</span> <span class="h-title">The <code>free</code> list</span></h2>', self.build(d).outputs['lecture-01.html'])
+
     def test_noun_with_a_space(self):
         self.assertIn('case-study-01.html', self.build(self.site(noun='Case Study')).outputs)
 

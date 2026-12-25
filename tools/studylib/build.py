@@ -358,6 +358,19 @@ def bundle(ctx: Ctx):
 
 
 # --------------------------------------------------------------------------- pages
+_H2 = re.compile(r'(<h2\b[^>]*>\s*(?:<span class="n">[^<]*</span>\s*)?)(.*?)(\s*</h2>)', re.S)
+
+
+def wrap_headings(html):
+    """Section headings are flex rows (number, title). A title with markup of its own (<code>, <em>, a
+    formula) would become several columns, so it goes into one box."""
+    def fix(m):
+        title = m.group(2)
+        return m.group(0) if '<' not in title or title.startswith('<span class="h-title">') else \
+            f'{m.group(1)}<span class="h-title">{title}</span>{m.group(3)}'
+    return _H2.sub(fix, html)
+
+
 def render_unit(ctx: Ctx, page):
     meta, body, styles = ctx.read_content(page['source'])
     page['meta'] = meta
@@ -367,6 +380,7 @@ def render_unit(ctx: Ctx, page):
         fn = p.hook('content')
         if fn:
             body = fn(ctx, p.options, page, body) or body
+    body = wrap_headings(body)
     eyebrow = meta.get('eyebrow', fmt(k.get('eyebrow'), **{n: esc(v) for n, v in vals.items()}))
     title = meta.get('title', esc(page['title']))   # front matter may hold HTML; site.json is plain text
     lede = meta.get('lede', page.get('lede', ''))

@@ -266,7 +266,9 @@ pre code { background: none; padding: 0; }
 .tablewrap { max-width: 100%; overflow-x: auto; margin: 14px 0 18px; }
 table.t { border-collapse: collapse; width: 100%; font-size: 0.95em; }
 table.t th, table.t td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-table.t th { font: 600 0.75rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+/* column headings are small capitals; a heading at the start of a data row keeps its own letters (Vin, 0x1F) */
+table.t th:where(:not(tbody tr:has(td) th)) { font: 600 0.75rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+table.t th { font-weight: 600; }
 table.t td.m { white-space: nowrap; }
 @media (max-width: 760px) { table.t { display: block; max-width: 100%; overflow-x: auto; } }
 
