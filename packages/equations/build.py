@@ -82,6 +82,20 @@ _SUP = str.maketrans('0123456789+−=()n', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼
 _SUB = str.maketrans('0123456789+−=()', '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎')
 
 
+# accent character as texmath writes it -> the combining character that says the same
+_COMBINING = {'ˆ': '\u0302', '\u0302': '\u0302', '˜': '\u0303', '\u0303': '\u0303', '‾': '\u0304', '→': '\u20d7',
+              '˙': '\u0307', '¨': '\u0308', '˙˙˙': '\u20db', '´': '\u0301', '`': '\u0300', 'ˇ': '\u030c',
+              '˘': '\u0306', '˚': '\u030a', '←': '\u20d6', '↔': '\u20e1'}
+
+
+def _with_alt(math):
+    """Add alttext, the one-line reading of the formula, for scripts that need it as plain text
+    (drop-down entries, button names): textContent would include the TeX source."""
+    text = re.sub(r'\s+', ' ', plain_text(ET.fromstring(math))).strip()
+    text = htmllib.escape(text, quote=True).replace('{{', '{&#123;').replace('%%', '%&#37;')
+    return math.replace('<math ', f'<math alttext="{text}" ', 1)
+
+
 def _script(text, table, mark):
     if text and all(ord(c) in table for c in text):
         return text.translate(table)
@@ -91,6 +105,8 @@ def _script(text, table, mark):
 def plain_text(element):
     """A one-line reading of a MathML tree, for places that can only hold text."""
     name = element.tag.split('}')[-1]
+    if name == 'math' and len(element):
+        return plain_text(element[0])
     kids = [plain_text(c) for c in element]
     text = (element.text or '').replace('\u2061', '')
     if name in ('annotation', 'mphantom'):
@@ -111,9 +127,14 @@ def plain_text(element):
         return '√' + group(''.join(kids))
     if name == 'mroot':
         return _script(kids[1], _SUP, '^') + '√' + group(kids[0])
+    if name == 'mrow' and element.get('class') in ('tx-overline', 'tx-underline'):
+        mark = '\u0305' if element.get('class') == 'tx-overline' else '\u0332'
+        return ''.join(c if c.isspace() else c + mark for c in ''.join(kids))
     if name in ('msup', 'mover'):
         if name == 'mover' and element.get('accent') == 'true':
-            return kids[0]
+            # keep the accent: without it an estimator or a mean reads as a different symbol
+            mark = _COMBINING.get((list(element)[1].text or '') if len(element) > 1 else '')
+            return ''.join(c if c.isspace() else c + mark for c in kids[0]) if mark else kids[0]
         return kids[0] + _script(kids[1], _SUP, '^')
     if name in ('msub', 'munder'):
         if element.get('accentunder') == 'true':
@@ -239,7 +260,7 @@ class _Document:
             attrs['data-tx-num'] = key
             if 'id' in attrs:
                 self.numbers[attrs['id']] = key
-        math = texmath.math_element(result, source)
+        math = _with_alt(texmath.math_element(result, source))
         kind = 'tx-display' if display else 'tx-inline'
         cls = ' '.join(['tx', kind] + classes + (['tx-numbered'] if shown is not None else []))
         head = f'<{el} class="{self.ctx.esc(cls)}"{_render_attrs(attrs)}>'
@@ -274,7 +295,7 @@ class _Document:
             result, _ = self.convert(source, display, m.group(0))
             if result is None:
                 return self.error_html('span', source, {})
-            math = texmath.math_element(result, source)
+            math = _with_alt(texmath.math_element(result, source))
             if not display:
                 return f'<span class="tx tx-inline">{math}</span>'
             # spans, so that a delimited formula inside <p> stays valid HTML

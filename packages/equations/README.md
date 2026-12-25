@@ -64,17 +64,28 @@ space just inside the dollars and no digit after the closing one, so "$5 and $10
 - `\frac \dfrac \tfrac \binom \sqrt[n]{}`, `^ _ '`, `\sum \prod \int \iint \oint \bigcup …`,
   `\limits \nolimits`, `\lim \max …`, `\sin \log …`, `\operatorname{}` and `\operatorname*{}`.
 - `\left \middle \right`, `\big \Big \bigg \Bigg` (also `l r m`).
-- `matrix pmatrix bmatrix Bmatrix vmatrix Vmatrix smallmatrix cases rcases aligned align align* split
-  gathered equation array` (column spec of `l c r |`), `\hline`, `\substack`.
+- `matrix pmatrix bmatrix Bmatrix vmatrix Vmatrix smallmatrix cases rcases dcases drcases aligned align
+  align* split alignat alignedat flalign eqnarray gathered multline equation array darray subarray` (column spec of `l c r |`), `\hline`, `\substack`.
 - `\text \textbf \textit \texttt` (with `$…$` inside), `\mathrm \mathbf \mathit \mathbb \mathcal
   \mathscr \mathfrak \mathsf \mathtt \boldsymbol`.
 - `\hat \widehat \bar \vec \dot \ddot \tilde \overline \underline \overrightarrow \overbrace
   \underbrace`, `\overset \underset \stackrel`, `\xrightarrow[below]{above}`.
 - Spacing (`\, \: \; \! \quad \qquad \hspace{}`), `\pmod \bmod`, `\phantom \boxed \cancel`,
-  `\color{red}{…}`, `\textcolor`, `\class{name}{…}`, `\displaystyle`.
+  `\color{red}{…}`, `\textcolor`, `\colorbox`, `\fbox`, `\cancelto`, `\smash`, `\mathrlap \mathllap
+  \mathclap`, `\xRightarrow \xmapsto` and kin, negated and extra AMS relations, `\class{name}{…}`, `\displaystyle`.
+
+Not included: `\intertext`, `\sideset`, `\prescript`, `\DeclareMathOperator` (use `\operatorname` or a macro).
 
 Anything else is an **error**: the build warns, `study.py check` reports the file, line and reason, and
 the page shows the source in an error style. Chemistry notation `\ce{}` is not included.
+
+## Plain-text readings
+Every `<math>` carries `alttext`, a one-line reading with accents kept (`θ̂`, `X̄`, `t_(n − 1)`). The section list and
+button names use it, and scripts that need a formula as text should read it rather than `textContent`, which
+includes the TeX source.
+
+TeX is typeset only in page text: strings inside widget specs (JSON) stay plain, so write their symbols in
+Unicode.
 
 ## JavaScript API
 `Study.tex.source(element)` returns the TeX of the formula in or around `element`.

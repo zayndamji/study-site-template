@@ -47,6 +47,9 @@ GREEK_UPPER = _table('Gamma:Γ Delta:Δ Theta:Θ Lambda:Λ Xi:Ξ Pi:Π Sigma:Σ 
 ORD = _table(
     'infty:∞ partial:∂ nabla:∇ ell:ℓ hbar:ℏ hslash:ℏ imath:ı jmath:ȷ aleph:ℵ beth:ℶ Re:ℜ Im:ℑ wp:℘ emptyset:∅ '
     'varnothing:∅ prime:′ top:⊤ bot:⊥ angle:∠ measuredangle:∡ triangle:△ square:□ Box:□ blacksquare:■ '
+    'sphericalangle:∢ blacktriangle:▲ triangledown:▽ blacktriangledown:▼ lozenge:◊ blacklozenge:⧫ bigstar:★ '
+    'diagup:╱ diagdown:╲ backprime:‵ eth:ð digamma:ϝ Bbbk:𝕜 circledS:Ⓢ circledR:® maltese:✠ Game:⅁ surd:√ '
+    'copyright:© dag:† ddag:‡ AA:Å aa:å o:ø O:Ø ss:ß '
     'diamond:⋄ Diamond:◇ clubsuit:♣ spadesuit:♠ heartsuit:♡ diamondsuit:♢ sharp:♯ flat:♭ natural:♮ '
     'degree:° checkmark:✓ dagger:† ddagger:‡ S:§ P:¶ pounds:£ euro:€ yen:¥ mho:℧ Finv:Ⅎ complement:∁')
 # quantifier-like prefix symbols
@@ -54,7 +57,9 @@ PREFIX = _table('forall:∀ exists:∃ nexists:∄ neg:¬ lnot:¬')
 BIN = _table(
     'pm:± mp:∓ times:× div:÷ cdot:⋅ ast:∗ star:⋆ circ:∘ bullet:∙ oplus:⊕ ominus:⊖ otimes:⊗ oslash:⊘ odot:⊙ '
     'cap:∩ cup:∪ sqcap:⊓ sqcup:⊔ uplus:⊎ vee:∨ lor:∨ wedge:∧ land:∧ setminus:∖ smallsetminus:∖ wr:≀ '
-    'amalg:⨿ triangleleft:◃ triangleright:▹ ltimes:⋉ rtimes:⋊ boxplus:⊞ boxtimes:⊠ dotplus:∔')
+    'amalg:⨿ triangleleft:◃ triangleright:▹ ltimes:⋉ rtimes:⋊ boxplus:⊞ boxtimes:⊠ dotplus:∔ '
+    'Cap:⋒ Cup:⋓ curlyvee:⋎ curlywedge:⋏ circledast:⊛ circledcirc:⊚ circleddash:⊝ boxdot:⊡ boxminus:⊟ '
+    'divideontimes:⋇ leftthreetimes:⋋ intercal:⊺ veebar:⊻ barwedge:⊼ centerdot:⋅')
 REL = _table(
     'le:≤ leq:≤ ge:≥ geq:≥ leqslant:⩽ geqslant:⩾ ne:≠ neq:≠ equiv:≡ approx:≈ sim:∼ simeq:≃ cong:≅ propto:∝ '
     'doteq:≐ asymp:≍ ll:≪ gg:≫ lll:⋘ ggg:⋙ prec:≺ succ:≻ preceq:⪯ succeq:⪰ subset:⊂ supset:⊃ subseteq:⊆ '
@@ -68,7 +73,16 @@ REL = _table(
     'uparrow:↑ downarrow:↓ updownarrow:↕ Uparrow:⇑ Downarrow:⇓ Updownarrow:⇕ nearrow:↗ searrow:↘ '
     'swarrow:↙ nwarrow:↖ rightleftharpoons:⇌ leftrightharpoons:⇋ rightharpoonup:⇀ rightharpoondown:⇁ '
     'leftharpoonup:↼ leftharpoondown:↽ leadsto:⇝ rightsquigarrow:⇝ twoheadrightarrow:↠ rightarrowtail:↣ '
-    'dashrightarrow:⇢ circlearrowleft:↺ circlearrowright:↻ nrightarrow:↛ nRightarrow:⇏')
+    'dashrightarrow:⇢ circlearrowleft:↺ circlearrowright:↻ nrightarrow:↛ nRightarrow:⇏ '
+    'lt:< gt:> nleq:≰ ngeq:≱ nless:≮ ngtr:≯ nsubseteq:⊈ nsupseteq:⊉ ncong:≇ nsim:≁ nprec:⊀ nsucc:⊁ '
+    'nleftarrow:↚ nLeftarrow:⇍ nLeftrightarrow:⇎ nvDash:⊭ nVdash:⊮ Vdash:⊩ Vvdash:⊪ lneq:⪇ gneq:⪈ lneqq:≨ '
+    'gneqq:≩ subsetneqq:⫋ subseteqq:⫅ supseteqq:⫆ Subset:⋐ Supset:⋑ lessdot:⋖ gtrdot:⋗ eqslantless:⪕ '
+    'eqslantgtr:⪖ backsim:∽ backsimeq:⋍ approxeq:≊ bumpeq:≏ Bumpeq:≎ circeq:≗ risingdotseq:≓ fallingdotseq:≒ '
+    'doteqdot:≑ eqcirc:≖ thicksim:∼ thickapprox:≈ shortmid:∣ shortparallel:∥ between:≬ pitchfork:⋔ '
+    'backepsilon:∍ varpropto:∝ multimap:⊸ restriction:↾ upharpoonright:↾ downharpoonright:⇂ upharpoonleft:↿ '
+    'rightrightarrows:⇉ leftleftarrows:⇇ rightleftarrows:⇄ leftrightarrows:⇆ twoheadleftarrow:↞ '
+    'looparrowright:↬ curvearrowright:↷ curvearrowleft:↶ Lleftarrow:⇚ Rrightarrow:⇛ lessgtr:≶ gtrless:≷ '
+    'lesseqgtr:⋚ leqq:≦ geqq:≧')
 BIG_SUM = _table('sum:∑ prod:∏ coprod:∐ bigcup:⋃ bigcap:⋂ bigvee:⋁ bigwedge:⋀ bigoplus:⨁ bigotimes:⨂ '
                  'bigodot:⨀ biguplus:⨄ bigsqcup:⨆')
 BIG_INT = _table('int:∫ iint:∬ iiint:∭ iiiint:⨌ oint:∮ oiint:∯')
@@ -76,25 +90,29 @@ FUNCTIONS = set('sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh cot
                 'ker hom'.split())
 LIMIT_FUNCTIONS = {'lim': 'lim', 'max': 'max', 'min': 'min', 'sup': 'sup', 'inf': 'inf', 'det': 'det',
                    'gcd': 'gcd', 'Pr': 'Pr', 'limsup': 'lim sup', 'liminf': 'lim inf',
-                   'argmax': 'arg max', 'argmin': 'arg min'}
+                   'argmax': 'arg max', 'argmin': 'arg min', 'injlim': 'inj lim', 'projlim': 'proj lim'}
 # delimiters usable after \left, \right, \middle, \big…
 DELIMS = dict(_table('langle:⟨ rangle:⟩ lfloor:⌊ rfloor:⌋ lceil:⌈ rceil:⌉ lbrace:{ rbrace:} lvert:| rvert:| '
                      'vert:| lVert:‖ rVert:‖ Vert:‖ backslash:\\ lbrack:[ rbrack:] uparrow:↑ downarrow:↓ '
-                     'updownarrow:↕ Uparrow:⇑ Downarrow:⇓ lgroup:⟮ rgroup:⟯'))
+                     'updownarrow:↕ Uparrow:⇑ Downarrow:⇓ lgroup:⟮ rgroup:⟯ llbracket:⟦ rrbracket:⟧ '
+                     'ulcorner:⌜ urcorner:⌝ llcorner:⌞ lrcorner:⌟'))
 DELIMS.update({'{': '{', '}': '}', '|': '‖'})
-OPEN_CMDS = {'langle', 'lfloor', 'lceil', 'lbrace', 'lbrack', 'lvert', 'lVert', '{'}
-CLOSE_CMDS = {'rangle', 'rfloor', 'rceil', 'rbrace', 'rbrack', 'rvert', 'rVert', '}'}
+OPEN_CMDS = {'langle', 'lfloor', 'lceil', 'lbrace', 'lbrack', 'lvert', 'lVert', '{', 'llbracket', 'ulcorner', 'llcorner'}
+CLOSE_CMDS = {'rangle', 'rfloor', 'rceil', 'rbrace', 'rbrack', 'rvert', 'rVert', '}', 'rrbracket', 'urcorner', 'lrcorner'}
 BIG_SIZES = {'big': '1.2em', 'Big': '1.8em', 'bigg': '2.4em', 'Bigg': '3em'}
 SPACES = {',': '0.1667em', 'thinspace': '0.1667em', ':': '0.2222em', '>': '0.2222em', 'medspace': '0.2222em',
           ';': '0.2778em', 'thickspace': '0.2778em', '!': '-0.1667em', 'negthinspace': '-0.1667em',
-          'quad': '1em', 'qquad': '2em', ' ': '0.25em', 'enspace': '0.5em'}
+          'quad': '1em', 'qquad': '2em', ' ': '0.25em', 'enspace': '0.5em',
+          'negmedspace': '-0.2222em', 'negthickspace': '-0.2778em'}
+X_ARROWS = {'xrightarrow': '⟶', 'xleftarrow': '⟵', 'xRightarrow': '⟹', 'xLeftarrow': '⟸',
+            'xLeftrightarrow': '⟺', 'xmapsto': '⟼', 'xhookrightarrow': '↪'}
 # accent name: (character, stretchy)
 ACCENTS = {'hat': ('ˆ', False), 'widehat': ('\u0302', True), 'tilde': ('˜', False), 'widetilde': ('\u0303', True),
            'bar': ('‾', False), 'vec': ('→', False), 'dot': ('˙', False),
            'ddot': ('¨', False), 'acute': ('´', False), 'grave': ('`', False), 'check': ('ˇ', False),
-           'breve': ('˘', False), 'mathring': ('˚', False), 'overrightarrow': ('→', True),
+           'breve': ('˘', False), 'mathring': ('˚', False), 'dddot': ('˙˙˙', False), 'overrightarrow': ('→', True),
            'overleftarrow': ('←', True), 'overleftrightarrow': ('↔', True), 'overbrace': ('⏞', True)}
-UNDER_ACCENTS = {'underbrace': '⏟', 'underrightarrow': '→', 'underleftarrow': '←'}
+UNDER_ACCENTS = {'utilde': '˜', 'underbrace': '⏟', 'underrightarrow': '→', 'underleftarrow': '←'}
 NEGATED = _table('=:≠ ∈:∉ ∋:∌ ≡:≢ <:≮ >:≯ ≤:≰ ≥:≱ ⊂:⊄ ⊃:⊅ ⊆:⊈ ⊇:⊉ ∃:∄ ∣:∤ ∥:∦ ∼:≁ ≃:≄ ≅:≇ ≈:≉ '
                  '→:↛ ←:↚ ↔:↮ ⇒:⇏ ⇐:⇍ ⇔:⇎ ⊢:⊬ ⊨:⊭ ≺:⊀ ≻:⊁')
 STYLE_CMDS = {'mathrm': 'rm', 'mathbf': 'bf', 'mathit': 'it', 'mathbb': 'bb', 'mathcal': 'cal',
@@ -106,7 +124,11 @@ ENVIRONMENTS = {'matrix': ('', ''), 'pmatrix': ('(', ')'), 'bmatrix': ('[', ']')
                 'vmatrix': ('|', '|'), 'Vmatrix': ('‖', '‖'), 'smallmatrix': ('', ''), 'cases': ('{', ''),
                 'rcases': ('', '}'), 'aligned': None, 'align': None, 'align*': None, 'split': None,
                 'gathered': None, 'gather': None, 'gather*': None, 'array': None, 'equation': None,
-                'equation*': None}
+                'equation*': None, 'dcases': ('{', ''), 'drcases': ('', '}'), 'multline': None, 'multline*': None,
+                'eqnarray': None, 'eqnarray*': None, 'flalign': None, 'flalign*': None, 'alignat': None,
+                'alignat*': None, 'alignedat': None, 'darray': None, 'subarray': None, 'matrix*': ('', ''),
+                'pmatrix*': ('(', ')'), 'bmatrix*': ('[', ']'), 'Bmatrix*': ('{', '}'), 'vmatrix*': ('|', '|'),
+                'Vmatrix*': ('‖', '‖')}
 DEFAULT_COLORS = {'red': 'var(--bad)', 'green': 'var(--ok)', 'blue': 'var(--term)', 'gray': 'var(--muted)',
                   'grey': 'var(--muted)', 'orange': 'var(--warn-ink)'}
 _COLOR_OK = re.compile(r'^(#[0-9a-fA-F]{3,8}|[a-zA-Z]+|var\(--[\w-]+\)|(rgb|hsl)a?\([\d\s.,%/]+\))$')
@@ -753,10 +775,10 @@ class Parser:
             cls = 'rel' if c == 'stackrel' or (nxt.kind == 'cmd' and nxt.value in REL) or nxt.value in ('=', '<', '>') else 'ord'
             self.i = end
             return Item(tag('munder' if c == 'underset' else 'mover', base + mark), cls)
-        if c in ('xrightarrow', 'xleftarrow'):
+        if c in X_ARROWS:
             below = self.optional()
             above = self.argument(name, pos)
-            arrow = mo('⟶' if c == 'xrightarrow' else '⟵', stretchy='true', lspace='0', rspace='0')
+            arrow = mo(X_ARROWS[c], stretchy='true', lspace='0', rspace='0')
             pad = lambda x: '<mrow>' + space('0.6em') + x + space('0.6em') + '</mrow>'
             if below is not None:
                 return Item(tag('munderover', arrow + pad(tag('mrow', render(below))) + pad(above)), 'rel')
@@ -792,6 +814,23 @@ class Parser:
             return Item(body)
         if c in ('boxed', 'cancel', 'bcancel', 'xcancel'):
             return Item(tag('mrow', self.argument(name, pos), class_='tx-' + c))
+        if c == 'fbox':
+            return Item(tag('mrow', self.text(t, ''), class_='tx-boxed'))
+        if c == 'colorbox':
+            colour = self.colour(t)
+            return Item(tag('mrow', self.text(t, ''), style=f'background-color:{colour}'))
+        if c == 'cancelto':
+            value = self.argument(name, pos)
+            body = tag('mrow', self.argument(name, pos), class_='tx-cancel')
+            return Item(tag('msup', body + value))
+        if c in ('smash', 'mathrlap', 'mathllap', 'mathclap', 'rlap', 'llap'):
+            body = self.argument(name, pos)
+            if c == 'smash':
+                return Item(tag('mpadded', body, height='0', depth='0'))
+            shift = {'mathllap': '-100%width', 'llap': '-100%width', 'mathclap': '-50%width'}.get(c)
+            return Item(tag('mpadded', body, width='0', lspace=shift))
+        if c in ('strut', 'mathstrut'):
+            return Item(tag('mpadded', tag('mphantom', mo('(')), width='0'), 'space')
         if c == 'class':
             cls = self.group_text(c, pos)
             if not _CLASS_OK.match(cls):
@@ -1083,8 +1122,12 @@ class Parser:
         if env not in ENVIRONMENTS:
             raise TexError(f'unknown environment "{env}"', t.pos)
         spec = None
-        if env == 'array':
+        if env in ('array', 'darray', 'subarray'):
             spec = self.group_text('begin{array}', t.pos)
+        elif env.startswith(('alignat', 'alignedat')):
+            self.group_text('begin{' + env + '}', t.pos)        # the number of column pairs: not needed
+        elif env.endswith('matrix*') and self.is_char('['):
+            self.optional()                                     # [r] column alignment: cells stay centred
         self.enter(t.pos)
         rows = self.rows(style)
         self.depth -= 1
@@ -1106,13 +1149,15 @@ class Parser:
             if len(rows) != 1 or len(rows[0][0]) != 1:
                 raise TexError(f'{env} holds one line (use aligned for more)', t.pos)
             return Item('<mrow>' + render(rows[0][0][0]) + '</mrow>')
-        if env in ('aligned', 'align', 'align*', 'split'):
+        if env in ('aligned', 'align', 'align*', 'split', 'flalign', 'flalign*', 'alignat', 'alignat*', 'alignedat'):
             cols = max(len(r) for r, _ in rows)
             gap = lambda i: ('r' if i % 2 == 0 else 'l') + (' tx-gap' if i % 2 == 0 and i else '')
             return Item(table(rows, gap, 'tx-align', displaystyle='true', cols=cols, relspace=True))
-        if env in ('gathered', 'gather', 'gather*'):
+        if env in ('eqnarray', 'eqnarray*'):
+            return Item(table(rows, lambda i: ('r', 'c', 'l')[i % 3], 'tx-align', displaystyle='true', relspace=True))
+        if env in ('gathered', 'gather', 'gather*', 'multline', 'multline*'):
             return Item(table(rows, lambda i: 'c', 'tx-gather', displaystyle='true'))
-        if env == 'array':
+        if env in ('array', 'darray', 'subarray'):
             aligns, rules = [], set()
             for ch in spec.replace(' ', ''):
                 if ch in 'lcr':
@@ -1133,13 +1178,14 @@ class Parser:
                 if i == len(aligns) - 1 and len(aligns) in rules:
                     extra += ' tx-vr'
                 return (aligns[i] if i < len(aligns) else 'c') + extra
-            return Item(table(rows, column, 'tx-array', cols=len(aligns), bottom=trailing_rule))
+            return Item(table(rows, column, 'tx-small' if env == 'subarray' else 'tx-array', cols=len(aligns),
+                              bottom=trailing_rule, displaystyle='true' if env == 'darray' else None))
 
         opening, closing_d = ENVIRONMENTS[env]
-        cases = env in ('cases', 'rcases')
+        cases = env in ('cases', 'rcases', 'dcases', 'drcases')
         cls = 'tx-cases' if cases else 'tx-small' if env == 'smallmatrix' else 'tx-matrix'
         body = table(rows, (lambda i: 'l') if cases else (lambda i: 'c'), cls,
-                     displaystyle='false', bottom=trailing_rule)
+                     displaystyle='true' if env in ('dcases', 'drcases') else 'false', bottom=trailing_rule)
         parts = []
         if opening:
             parts.append(mo(opening, fence='true', form='prefix', stretchy='true', symmetric='true'))

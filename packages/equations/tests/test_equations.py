@@ -448,3 +448,22 @@ class MathsFont(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Sweep(unittest.TestCase):
+    def test_more_commands(self):
+        for tex in [r'a \lt b \gt c', r'x \nleq y \ncong z', r'A \Cup B \intercal', r'\dddot{x} \utilde{y} \llbracket a \rrbracket',
+                    r'\cancelto{0}{x} \colorbox{red}{a} \smash{y} \mathrlap{z} \strut \xmapsto{f} \injlim_n',
+                    r'\begin{dcases} a & b \end{dcases}', r'\begin{multline} a \\ b \end{multline}',
+                    r'\begin{eqnarray} a &=& b \end{eqnarray}', r'\begin{alignedat}{2} a &= b \end{alignedat}',
+                    r'\begin{pmatrix*}[r] -1 \end{pmatrix*}', r'\sum_{\begin{subarray}{c} i \end{subarray}} x']:
+            with self.subTest(tex=tex):
+                texmath.convert(tex, True)
+        self.assertIn('<mo>&lt;</mo>', texmath.convert(r'a \lt b').body)
+
+    def test_plain_reading_keeps_accents(self):
+        for tex, want in [(r'\hat\theta', 'θ\u0302'), (r'\bar{X}_n', 'X\u0304_n'), (r'\vec v', 'v\u20d7'),
+                          (r'\overline{AB}', 'A\u0305B\u0305'), (r't_{n-1}', 't_(n − 1)')]:
+            with self.subTest(tex=tex):
+                math = build._with_alt(texmath.to_mathml(tex))
+                self.assertIn(f'alttext="{want}"', math)
