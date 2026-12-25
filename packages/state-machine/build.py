@@ -51,6 +51,35 @@ def head(ctx, opts, page):
     return f'<style data-package="state-machine">{" ".join(bits)}</style>' if bits else ''
 
 
+def _output_problems(spec):
+    """Mistakes in "verdict" and in Mealy (edge) or Moore (state) outputs."""
+    out = []
+    if 'verdict' in spec and not isinstance(spec['verdict'], bool):
+        out.append('"verdict" must be true or false')
+    edges = [e for e in spec.get('edges') or [] if isinstance(e, dict)]
+    states = [s for s in spec.get('states') or [] if isinstance(s, dict)]
+    mealy = [e for e in edges if 'output' in e]
+    moore = [s for s in states if 'output' in s]
+    if mealy and moore:
+        out.append('give outputs on edges (Mealy) or on states (Moore), not both')
+
+    def symbol(v):
+        return isinstance(v, (str, int)) and not isinstance(v, bool)
+
+    for e in mealy:
+        name = f'edge {e.get("from")!r} to {e.get("to")!r}'
+        v, on = e['output'], e.get('on') or []
+        if isinstance(v, list):
+            if 'Σ' in on or len(v) != len(on) or not all(symbol(x) for x in v):
+                out.append(f'{name}: an "output" list needs one entry for each symbol of "on" (without "Σ")')
+        elif not symbol(v):
+            out.append(f'{name}: "output" must be a string or a list of strings')
+    for s in moore:
+        if not symbol(s['output']):
+            out.append(f'state {s.get("id")!r}: "output" must be a string')
+    return out
+
+
 def check(ctx, opts, outputs):
     """Every spec must be valid JSON with states, and its edges must name known states."""
     rx = re.compile(_SPEC.pattern.replace('{p}', re.escape(opts['classPrefix'])), re.S)
@@ -78,6 +107,7 @@ def check(ctx, opts, outputs):
                     for end in ('from', 'to'):
                         if e.get(end) not in ids:
                             problems.append(f'{where}: an edge goes {end} unknown state {e.get(end)!r}')
+                problems += [f'{where}: {p}' for p in _output_problems(spec)]
                 for s in states:
                     if not isinstance(s.get('x'), (int, float)) or not isinstance(s.get('y'), (int, float)):
                         problems.append(f'{where}: state {s.get("id")!r} needs numeric "x" and "y"')

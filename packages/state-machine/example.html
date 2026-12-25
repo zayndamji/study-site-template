@@ -68,3 +68,29 @@
   });
   </script>
 </section>
+<section class="note" id="sm-outputs">
+  <h2><span class="n">04</span> Machines that write</h2>
+  <p>A <b>Mealy</b> machine writes on each move: this one writes 1 when a signal has been high for two
+  ticks running. A <b>Moore</b> machine writes what its state says: this one is a traffic light.</p>
+  <div class="widget sm-sim" id="sm-mealy">
+    <div class="lbl">Try it · Two high ticks in a row</div>
+    <script type="application/json">
+    { "alphabet": ["0", "1"], "start": "A",
+      "states": [ { "id": "A", "label": "low", "x": 0, "y": 0, "shape": "box" }, { "id": "B", "label": "high", "x": 220, "y": 0, "shape": "box" } ],
+      "edges": [ { "from": "A", "to": "A", "on": ["0"], "output": "0" }, { "from": "A", "to": "B", "on": ["1"], "output": "0" },
+                 { "from": "B", "to": "A", "on": ["0"], "output": "0" }, { "from": "B", "to": "B", "on": ["1"], "output": "1" } ],
+      "inputs": ["0110111", "1010"], "table": true }
+    </script>
+  </div>
+  <div class="widget sm-sim" id="sm-moore">
+    <div class="lbl">Try it · A light that changes on each tick (t) and waits otherwise (w)</div>
+    <script type="application/json">
+    { "alphabet": ["t", "w"], "start": "r",
+      "states": [ { "id": "r", "label": "stop", "output": "R", "x": 0, "y": 0, "r": 28 }, { "id": "g", "label": "go", "output": "G", "x": 160, "y": 0, "r": 28 },
+                  { "id": "y", "label": "slow", "output": "Y", "x": 320, "y": 0, "r": 28 } ],
+      "edges": [ { "from": "r", "to": "g", "on": ["t"] }, { "from": "g", "to": "y", "on": ["t"] }, { "from": "y", "to": "r", "on": ["t"], "bend": 0.3 },
+                 { "from": "r", "to": "r", "on": ["w"] }, { "from": "g", "to": "g", "on": ["w"] }, { "from": "y", "to": "y", "on": ["w"] } ],
+      "inputs": ["ttt", "wtwwt"], "table": true }
+    </script>
+  </div>
+</section>

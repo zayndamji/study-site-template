@@ -6,7 +6,7 @@
    (diagram only), each holding <script type="application/json">{spec}</script>.
    Generated elements get classes <classPrefix><role> (default "sm-") for page CSS and
    page scripts, and data-sm="<role>", which this package's CSS uses.
-   API: Study.stateMachine = { model, draw, run, step, closure, accepts, table, mount, subHTML }
+   API: Study.stateMachine = { model, draw, run, step, closure, accepts, outputs, outputText, table, mount, subHTML }
    ========================================================================== */
 (function () {
   'use strict';
@@ -65,8 +65,14 @@
     const alphabet = spec.alphabet || [];
     const edges = (spec.edges || []).map((e, i) => {
       const on = (e.on || []).flatMap((c) => (c === SIGMA ? alphabet : [c]));
-      const shown = e.label !== undefined ? e.label : (e.on || []).join(', ');
-      return Object.assign({}, e, { i, on, shown });
+      // Mealy output: one string for every symbol of the edge, or a list in step with "on"
+      const outs = new Map();
+      if (e.output !== undefined) on.forEach((c, k) => outs.set(c, String(Array.isArray(e.output) ? e.output[k] : e.output)));
+      let shown = (e.on || []).join(', ');
+      if (Array.isArray(e.output)) shown = (e.on || []).map((c, k) => c + '/' + e.output[k]).join(', ');
+      else if (e.output !== undefined) shown += ' / ' + e.output;
+      if (e.label !== undefined) shown = e.label;
+      return Object.assign({}, e, { i, on, shown, outs });
     });
     edges.forEach((e) => { // opposite straight edges are drawn as two parallel lines
       if (e.bend === undefined && e.from !== e.to && edges.some((f) => f.from === e.to && f.to === e.from))
@@ -76,7 +82,10 @@
     const seen = new Set();
     const twice = edges.some((e) => e.on.some((c) => { const k = e.from + '\u0000' + c; if (seen.has(k)) return true; seen.add(k); return false; }));
     const nfa = spec.kind === 'nfa' || (spec.kind !== 'dfa' && (twice || edges.some((e) => e.on.includes(EPS))));
-    return { spec, states, byId, edges, alphabet, start: spec.start, nfa };
+    const outputs = edges.some((e) => e.output !== undefined) ? 'mealy' : states.some((s) => s.output !== undefined) ? 'moore' : null;
+    // Accept / Reject only means something if some state accepts, unless the spec says otherwise
+    const judges = spec.verdict !== undefined ? !!spec.verdict : states.some((s) => s.accept);
+    return { spec, states, byId, edges, alphabet, start: spec.start, nfa, outputs, judges };
   }
 
   // point where the ray from the centre of s towards (px, py) leaves the state's outline
@@ -180,8 +189,10 @@
         el('circle', { cx: s.x, cy: s.y, r: s.r }, sg);
         if (s.accept) el('circle', { class: 'inner', cx: s.x, cy: s.y, r: s.r - 4.5 }, sg);
       }
-      const tx = el('text', Object.assign(role('name'), { x: s.x, y: s.y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }), sg);
+      const moore = m.outputs === 'moore' && s.output !== undefined;
+      const tx = el('text', Object.assign(role('name'), { x: s.x, y: s.y - (moore ? 6 : 0), 'text-anchor': 'middle', 'dominant-baseline': 'central' }), sg);
       rich(tx, s.label, true);
+      if (moore) el('text', Object.assign(role('out'), { x: s.x, y: s.y + 10, 'text-anchor': 'middle', 'dominant-baseline': 'central' }), sg).textContent = '/' + s.output;
       M.ext(s.x - s.hw, s.y - s.hh); M.ext(s.x + s.hw, s.y + s.hh);
       if (s.id === m.start) {
         const dir = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[m.spec.startDir || 'left'];
@@ -229,6 +240,22 @@
   }
   const accepts = (m, set) => m.states.some((s) => s.accept && set.has(s.id));
 
+  /**
+   * The outputs of a Mealy or Moore machine along a run. Mealy: one per symbol read. Moore: one per
+   * state visited, so the start state's comes first. Several branches give "{a, b}"; none gives null.
+   */
+  function outputs(m, input, trace) {
+    trace = trace || run(m, input);
+    const join = (list) => { const u = [...new Set(list)]; return !u.length ? null : u.length === 1 ? u[0] : '{' + u.join(', ') + '}'; };
+    if (m.outputs === 'moore') {
+      return trace.map((step_) => join(m.states.filter((s) => step_.set.has(s.id) && s.output !== undefined).map((s) => String(s.output))));
+    }
+    if (m.outputs !== 'mealy') return [];
+    return [...input].map((c, i) => join(m.edges.filter((e) => trace[i].set.has(e.from) && e.outs.has(c)).map((e) => e.outs.get(c))));
+  }
+  /** Outputs written as one string: run together when each is a single character. */
+  const outputText = (list) => { const l = list.map((v) => (v === null ? t('noOutput') : v)); return l.join(l.every((v) => v.length === 1) ? '' : ' '); };
+
   /** The transition table as a .tablewrap element; rows of the active states are highlighted. */
   function table(m, active) {
     const syms = m.alphabet.concat(m.nfa && m.edges.some((e) => e.on.includes(EPS)) ? [EPS] : []);
@@ -236,10 +263,12 @@
     const tb = html('table', Object.assign(role('table', 't'), {}));
     wrap.appendChild(tb);
     const fmt = (ids) => (m.nfa ? '{' + ids.join(', ') + '}' : ids[0] || '—');
-    let h = '<thead><tr><th></th>' + syms.map((c) => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>';
+    const moore = m.outputs === 'moore';
+    let h = '<thead><tr><th></th>' + syms.map((c) => '<th>' + c + '</th>').join('') + (moore ? '<th>' + t('outputHeading') + '</th>' : '') + '</tr></thead><tbody>';
     m.states.forEach((s) => {
       h += '<tr' + (active && active.has(s.id) ? ' class="on"' : '') + '><th>' + (s.id === m.start ? '→' : '') + (s.accept ? '*' : '') + s.label + '</th>';
-      syms.forEach((c) => { h += '<td>' + fmt(m.edges.filter((e) => e.from === s.id && e.on.includes(c)).map((e) => m.byId.get(e.to).label)) + '</td>'; });
+      syms.forEach((c) => { h += '<td>' + fmt(m.edges.filter((e) => e.from === s.id && e.on.includes(c)).map((e) => m.byId.get(e.to).label + (e.outs.has(c) ? ' / ' + e.outs.get(c) : ''))) + '</td>'; });
+      if (moore) h += '<td>' + (s.output === undefined ? '—' : s.output) + '</td>';
       h += '</tr>';
     });
     tb.innerHTML = h + '</tbody>';
@@ -271,7 +300,7 @@
     const note = html('p', role('note', 'aside'));
     if (pick) ui.appendChild(pick);
     ui.appendChild(dia); ui.appendChild(note);
-    let tape, status, field, presets, tbl, bar;
+    let tape, outTape, status, field, presets, tbl, bar;
     if (!figure) {
       const row = html('div', { class: 'controls' });
       const lab = html('label', { class: 'field' });
@@ -285,7 +314,8 @@
         const b = html('button', { type: 'button', class: c, 'data-a': a }); b.textContent = t(key); bar.appendChild(b);
       });
       status = html('p', Object.assign(role('status'), { 'aria-live': 'polite' }));
-      ui.append(row, presets, tape, bar, status);
+      outTape = html('div', Object.assign(role('tape', 'outputs'), { 'aria-label': t('outputTapeLabel') }));
+      ui.append(row, presets, tape, outTape, bar, status);
       field.addEventListener('input', () => { input = field.value; reset(); });
       bar.addEventListener('click', (e) => {
         const btn = e.target.closest('button');
@@ -312,6 +342,20 @@
         s.textContent = c; return s;
       }));
       if (!input.length) { const s = html('span', { class: 'cell empty' }); s.textContent = EPS; tape.appendChild(s); }
+      // a machine with outputs: a second tape under the first, cell under cell
+      outTape.hidden = !m.outputs || !!wrong.length;
+      const cell = (cls, text) => { const s = html('span', { class: cls }); s.textContent = text; return s; };
+      if (m.outputs) {
+        const moore = m.outputs === 'moore';
+        // Moore: the start state has an output before anything is read
+        if (moore) tape.prepend(cell('cell blank', ''));
+        tape.prepend(cell('rowname', t('inputRowName')));
+      }
+      const out = m.outputs && !wrong.length ? outputs(m, input, trace) : [];
+      if (!outTape.hidden) {
+        const done = m.outputs === 'moore' ? k + 1 : k;
+        outTape.replaceChildren(cell('rowname', t('outputRowName')), ...out.map((v, i) => cell('cell' + (i < done ? '' : ' unread'), i < done ? (v === null ? t('noOutput') : v) : '·')));
+      }
       bar.querySelectorAll('button').forEach((b) => { b.disabled = !!wrong.length; });
       if (wrong.length) {
         status.innerHTML = verdict(false, t('notInAlphabet')) + [...new Set(wrong)].join(' ') + ' — ' + t('readsOnly', { alphabet: m.alphabet.join(', ') });
@@ -324,8 +368,10 @@
         ? t('currentStates', { states: names.join(', ') }) + (names.length ? '' : t('noStatesLeft'))
         : (names[0] ? t('currentState', { state: names[0] }) : t('noTransition'));
       let msg = t('progress', { k, n: input.length }) + ' · ' + subHTML(where);
-      if (k === input.length) { const ok = accepts(m, cur.set); msg = verdict(ok, ok ? t('acceptLabel') : t('rejectLabel')) + msg; }
+      if (k === input.length && m.judges) { const ok = accepts(m, cur.set); msg = verdict(ok, ok ? t('acceptLabel') : t('rejectLabel')) + msg; }
       status.innerHTML = msg;
+      const sofar = out.slice(0, m.outputs === 'moore' ? k + 1 : k);
+      if (sofar.length) { const s = html('span', {}); s.textContent = ' · ' + t('outputSoFar', { out: outputText(sofar) }); status.appendChild(s); }
     }
     function load(i) {
       const c = machines[i];
@@ -353,7 +399,7 @@
     load(0);
   }
 
-  Study.stateMachine = { model, draw, run, step, closure, accepts, table, mount, subHTML, prefix: P };
+  Study.stateMachine = { model, draw, run, step, closure, accepts, outputs, outputText, table, mount, subHTML, prefix: P };
   Study.define('state-machine', {
     enhance(root) { Study.$$(root, '.' + P + 'sim, .' + P + 'figure').forEach(mount); },
   });

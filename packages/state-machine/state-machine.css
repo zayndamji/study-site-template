@@ -25,6 +25,12 @@ svg[data-sm="svg"] [data-sm="startlbl"] { font: 15px var(--f-body); fill: var(--
 [data-sm="tape"] .cell.next { background: var(--mark); color: var(--mark-ink); border-color: var(--warn-edge); }
 [data-sm="tape"] .cell.badc { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
 [data-sm="tape"] .cell.empty { color: var(--muted); font-family: var(--f-math); font-weight: 400; }
+[data-sm="tape"][hidden] { display: none; }
+[data-sm="tape"] .rowname { min-width: 2.6rem; align-self: center; font: 0.8rem var(--f-mono); color: var(--muted); }
+[data-sm="tape"] .cell.blank { border-color: transparent; background: none; }
+[data-sm="tape"] .cell.unread { color: var(--muted); border-style: dashed; }
+svg[data-sm="svg"] [data-sm="out"] { font: 12px var(--f-mono); fill: var(--sm-label, var(--term)); }
+svg[data-sm="svg"] [data-sm="state"].on [data-sm="out"] { fill: var(--mark-ink); }
 [data-sm="presets"]:empty { display: none; }
 [data-sm="preset"] { font-family: var(--f-mono); }
 [data-sm="status"] { font-size: 0.95em; margin: 4px 0 0; min-height: 1.6em; }
