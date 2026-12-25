@@ -15,6 +15,7 @@
       "description": "Also style elements that carry only the prefixed classes (<prefix>tape, <prefix>verdict, <prefix>status, …), e.g. parts a page script builds itself with Study.stateMachine. Without it the package styles only its own generated markup."
     },
     "labelColor": { "default": "", "description": "Colour of edge labels: a CSS colour or a core token name; empty = the accent colour." },
+    "diagramLabel": { "default": "State diagram", "description": "Accessible name of a diagram whose spec has no \"title\"." },
     "startLabel": { "default": "start", "description": "Text by the arrow into the start state; empty = none." },
     "inputLabel": { "default": "Input string", "description": "Label of the input field." },
     "tapeLabel": { "default": "input", "description": "Accessible name of the row of input symbols." },

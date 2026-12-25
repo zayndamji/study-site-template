@@ -201,7 +201,7 @@
     svg.setAttribute('viewBox', `${bb[0] - pad} ${bb[1] - pad} ${W} ${H}`);
     svg.style.maxWidth = Math.round(W * (m.spec.scale || 1.15)) + 'px';
     svg.style.minWidth = Math.min(Math.round(W * 0.72), 560) + 'px';
-    if (m.spec.title) { const ti = el('title', {}, svg); ti.textContent = m.spec.title; }
+    el('title', {}, svg).textContent = m.spec.title || t('diagramLabel');
     return svg;
   }
 

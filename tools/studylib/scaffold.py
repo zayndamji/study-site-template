@@ -7,7 +7,7 @@ import re
 import shutil
 from pathlib import Path
 
-from .common import CORE_DIR, PACKAGES_DIR, TEMPLATE_DIR, StudyError, log, read_package_meta
+from .common import CORE_DIR, PACKAGES_DIR, TEMPLATE_DIR, StudyError, esc, log, read_package_meta
 
 STARTER = TEMPLATE_DIR / 'templates' / 'site'
 CATEGORY_TITLES = {
@@ -92,7 +92,7 @@ def _add_demo(dest: Path, cfg: dict):
         pid = f'{n:02d}'
         body = (path / 'example.html').read_text(encoding='utf-8')
         if not body.lstrip().startswith('<!--page'):
-            body = '<!--page ' + json.dumps({'lede': meta.get('description', '')}, ensure_ascii=False) + ' -->\n' + body
+            body = '<!--page ' + json.dumps({'lede': esc(meta.get('description', ''))}, ensure_ascii=False) + ' -->\n' + body
         (units / f'{pid}.html').write_text(body, encoding='utf-8')
         if (path / 'demo' / 'content').exists():
             _copy_tree(path / 'demo' / 'content', dest / 'content', pid)

@@ -21,6 +21,7 @@ protocols, game rules, text patterns, parsers.
 | `classPrefix` | `"sm-"` | Prefix of host classes (`sm-sim`, `sm-figure`) and of generated classes (`sm-state`, `sm-edge`, `sm-lbl`, `sm-tape`, …) |
 | `classStyles` | `false` | Also style elements that have only the prefixed classes (`sm-tape`, `sm-verdict`, `sm-status`, …), for page scripts that build parts of a simulator themselves |
 | `labelColor` | `""` | Edge-label colour: CSS colour or core token; `""` = accent |
+| `diagramLabel` | `"State diagram"` | Accessible name of a diagram without a `title` |
 | `startLabel` | `"start"` | Text by the start arrow; `""` = none |
 | `inputLabel`, `tapeLabel` | `"Input string"`, `"input"` | Input field label, accessible name of the symbol row |
 | `resetLabel`, `backLabel`, `stepLabel`, `runLabel` | `"Reset"`, `"Back"`, `"Step"`, `"Run to end"` | Buttons |
