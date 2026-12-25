@@ -1,0 +1,22 @@
+{
+  "bernoulli-1713": {
+    "type": "book",
+    "authors": [
+      "Bernoulli, Jacob"
+    ],
+    "year": 1713,
+    "title": "Ars Conjectandi",
+    "place": "Basel",
+    "publisher": "Thurneysen Brothers"
+  },
+  "kolmogorov-1933": {
+    "type": "book",
+    "authors": [
+      "Kolmogorov, Andrey"
+    ],
+    "year": 1933,
+    "title": "Grundbegriffe der Wahrscheinlichkeitsrechnung",
+    "place": "Berlin",
+    "publisher": "Springer"
+  }
+}

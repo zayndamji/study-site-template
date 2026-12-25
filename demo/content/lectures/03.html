@@ -391,6 +391,14 @@ svg.plane polygon.l03-bar { fill-opacity: 0.82; }
     <p>For the first die <span class="m"><i>X</i></span> and the maximum <span class="m"><i>M</i></span>, find <span class="m">P(<i>X</i> = 3, <i>M</i> = 5)</span> and compare it with <span class="m">P(<i>X</i> = 3) · P(<i>M</i> = 5)</span>.</p>
     <p><b>Answer.</b> <span class="m"><i>X</i> = 3</span> and <span class="m"><i>M</i> = 5</span> happen together only for the outcome (3, 5), so the joint probability is 1/36. The product is <span class="m">1/6 · 9/36 = 1/24</span>. They differ, which confirms that <span class="m"><i>X</i></span> and <span class="m"><i>M</i></span> are dependent.</p>
   </div></details>
+  <p>The distribution of a sum of independent variables comes from sliding one distribution past the other and adding the products. This operation is a <span class="term">convolution</span>. <span class="beyond"></span></p>
+  <div class="widget sig">
+    <div class="lbl">Try it · The sum of two dice, one shift at a time</div>
+    <p class="how">Press Play, or drag the shift. Each product is one way to reach the total; divide the count by 36 for its probability.</p>
+    <script type="application/json">
+    { "kind": "convolve", "x": { "values": [1, 1, 1, 1, 1, 1], "start": 1 }, "h": { "values": [1, 1, 1, 1, 1, 1], "start": 1 } }
+    </script>
+  </div>
 </section>
 
 <section class="note" id="linear">

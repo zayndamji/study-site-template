@@ -273,6 +273,18 @@
     <p>How many three-letter codes can be made from 26 letters if letters may repeat? If they may not?</p>
     <p><b>Answer:</b> <span class="m">26³ = 17,576</span>; without repeats <span class="m">26 · 25 · 24 = 15,600</span>. The second count is allowed by the multiplication rule because the <em>number</em> of letters left (25, then 24) does not depend on which letters were used.</p>
   </div></details>
+  <p>Subsets are counted the same way: each member is in or out, so a set of <span class="m"><i>n</i></span> things has <span class="m">2<sup><i>n</i></sup></span> subsets. Writing 1 for “in” and 0 for “out” turns every subset into a binary number. <span class="beyond"></span></p>
+  <div class="widget br-bits">
+    <div class="lbl">Try it · A subset is a number</div>
+    <p class="how">Choose who comes to dinner. Every pattern of bits is one of the 2⁶ = 64 guest lists.</p>
+    <script type="application/json">
+    {"width": 6, "value": 37,
+     "fields": [
+       {"name": "Ana", "from": 5, "to": 5}, {"name": "Ben", "from": 4, "to": 4}, {"name": "Chloe", "from": 3, "to": 3},
+       {"name": "Dev", "from": 2, "to": 2}, {"name": "Eli", "from": 1, "to": 1}, {"name": "Fay", "from": 0, "to": 0}],
+     "presets": [{"label": "Nobody", "value": 0}, {"label": "Everyone", "value": 63}]}
+    </script>
+  </div>
 </section>
 
 <section class="note" id="choose">
@@ -390,6 +402,24 @@
     <p>How many five-card hands are all hearts, and what is the probability of being dealt one?</p>
     <p><b>Answer:</b> <span class="m">C(13, 5) = 1287</span>, so the probability is <span class="m">1287/2598960 = 33/66640 ≈ 0.000495</span>, a quarter of the one-suit probability above.</p>
   </div></details>
+  <div class="widget ac" data-id="l01-count-yourself">
+    <div class="lbl">Work it out · Counting</div>
+    <div class="ac-q" data-type="numeric" data-q="committee" data-answer="35">
+      <p>How many committees of 3 can be chosen from 7 people?</p>
+      <template class="ac-hint"><p>Order does not matter: divide the ordered choices by 3!.</p></template>
+      <template class="ac-explain"><p>7 · 6 · 5 = 210 ordered choices, and each committee appears 3! = 6 times: 210 / 6 = 35.</p></template>
+    </div>
+    <div class="ac-q" data-type="multi" data-q="ordered" data-answer="podium|pin">
+      <p>In which of these does order matter?</p>
+      <ul class="ac-opts">
+        <li data-v="podium">First, second and third place in a race</li>
+        <li data-v="hand">The five cards in a hand</li>
+        <li data-v="pin">The digits of a door code</li>
+        <li data-v="toppings">Three toppings on a pizza</li>
+      </ul>
+      <template class="ac-explain"><p>Swapping two medals or two digits gives a different result; swapping two cards or toppings does not.</p></template>
+    </div>
+  </div>
 </section>
 
 <section class="note" id="birthday">

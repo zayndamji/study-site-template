@@ -260,6 +260,27 @@ svg.l02-svg .guide { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 
     <p>A fair coin is flipped twice. Are “first flip is heads” and “the two flips match” independent?</p>
     <p><b>Yes.</b> Each has probability 1/2, and both happen only for HH, with probability <span class="m">1/4 = 1/2 · 1/2</span>.</p>
   </div></details>
+  <p>Independent parts are often wired so that the whole works when enough of them do. If each of two detectors notices a fire with probability 0.9, independently, then the chance that at least one does is <span class="m">1 − 0.1 · 0.1 = 0.99</span>. <span class="beyond"></span></p>
+  <div class="widget circ">
+    <div class="lbl">Try it · Either detector, and the power</div>
+    <p class="how">Press the inputs. The truth table lists the outcomes; the siren event is the rows where the last column is 1.</p>
+    <script type="application/json">
+    { "simulate": "logic",
+      "components": [
+        { "type": "input", "id": "hall", "at": [0, 0], "value": 1 },
+        { "type": "input", "id": "kitchen", "at": [0, 2] },
+        { "type": "input", "id": "power", "at": [0, 5], "value": 1 },
+        { "type": "or", "id": "G1", "at": [3, 1] },
+        { "type": "wire", "from": [0, 0], "to": [1, 0] },
+        { "type": "wire", "from": [0, 2], "to": [1, 2] },
+        { "type": "and", "id": "G2", "at": [8, 2] },
+        { "type": "wire", "from": [5, 1], "to": [6, 1] },
+        { "type": "wire", "from": [0, 5], "via": [[6, 5]], "to": [6, 3] },
+        { "type": "wire", "from": [10, 2], "to": [11, 2] },
+        { "type": "output", "id": "siren", "at": [11, 2] }
+      ] }
+    </script>
+  </div>
 </section>
 
 <section class="note" id="bayes">
@@ -345,6 +366,9 @@ svg.l02-svg .guide { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 
     <p>A fair coin picks an urn. Urn 1 holds 1 red and 1 blue ball; urn 2 holds 3 red and 1 blue. One ball is drawn. Find <span class="m">P(red)</span> and <span class="m">P(urn 2 | red)</span>.</p>
     <p><span class="m">P(red) = 1/2 · 1/2 + 1/2 · 3/4 = 5/8</span>, and <span class="m">P(urn 2 | red) = (1/2 · 3/4) / (5/8) = (3/8) / (5/8) = 3/5</span>.</p>
   </div></details>
+  <p>With several possible causes <span class="tex">A_1, \dots, A_n</span>, exactly one of which happens, the same argument gives</p>
+  <div class="tex" id="eq-bayes" data-number="auto">\Pr(A_i \mid B) = \frac{\Pr(B \mid A_i)\,\Pr(A_i)}{\displaystyle\sum_{j=1}^{n} \Pr(B \mid A_j)\,\Pr(A_j)}</div>
+  <p>The denominator in <a class="eqref" href="#eq-bayes"></a> is the law of total probability, so it only rescales the products above it until they add up to 1. <span class="beyond"></span></p>
 </section>
 
 <section class="note" id="base-rates">
@@ -519,6 +543,10 @@ svg.l02-svg .guide { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 
     <p>Keep 1% prevalence and 99% sensitivity but improve the false-positive rate to 1%. What is <span class="m">P(<i>D</i> | +)</span>?</p>
     <p><b>1/2.</b> Out of 10,000: 99 sick positives and <span class="m">1% · 9,900 = 99</span> healthy positives, so <span class="m">99 / 198 = 1/2</span>. Even a 99%/1% test is a coin flip at this base rate.</p>
   </div></details>
+  <div class="ds-prompt" data-id="l02-screening">
+    <p class="ds-q">A town wants to test everyone for a rare condition. What would you want to know first, and whom would a false alarm hurt?</p>
+    <ul class="ds-followups"><li>Would your answer change if only people with symptoms were tested?</li></ul>
+  </div>
 </section>
 
 <section class="note" id="examples">

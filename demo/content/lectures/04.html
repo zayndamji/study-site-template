@@ -244,6 +244,17 @@
     <p><span class="m"><i>X</i> ~ Bin(400, 1/2)</span>. What are its mean and standard deviation?</p>
     <p>Mean <span class="m">200</span>; variance <span class="m">400 · 1/2 · 1/2 = 100</span>, so the standard deviation is <span class="m">10</span>. Four times as many flips as 100 only doubles the spread of the count.</p>
   </div></details>
+  <div class="widget dist-explorer">
+    <div class="lbl">Try it · Binomial, and the curve it approaches</div>
+    <p class="how">Change <i>n</i> and <i>p</i>, or ask for a probability. The dashed curve is the normal with the same mean and spread.</p>
+    <script type="application/json">
+    { "dist": { "name": "binomial", "params": { "n": 20, "p": 0.5 }, "paramLabels": { "n": "trials (n)", "p": "chance of success (p)" } },
+      "xLabel": "successes", "query": { "type": "between", "a": 8, "b": 12 }, "compare": { "match": "normal" },
+      "presets": [
+        { "label": "Rare success", "params": { "n": 20, "p": 0.05 }, "note": "Far from symmetric: the curve fits badly." },
+        { "label": "Many trials", "params": { "n": 100, "p": 0.3 }, "query": { "type": "ge", "a": 35 }, "note": "With 30 expected successes the fit is close." } ] }
+    </script>
+  </div>
 </section>
 
 <section class="note" id="waiting">
@@ -534,6 +545,17 @@
     <p>For 2500 flips of a fair coin, what are the variance and standard deviation of the proportion of heads?</p>
     <p><span class="m">Var(<i>X</i>/<i>n</i>) = (1/4)/2500 = 1/10 000</span>, so the standard deviation is <span class="m">0.01</span>.</p>
   </div></details>
+  <h3>Where the idea came from</h3>
+  <p>The law of large numbers was proved for coin-like trials long before probability had axioms <a class="ds-cite" data-ref="bernoulli-1713"></a>. The axioms used in these notes came more than two centuries later <a class="ds-cite" data-ref="kolmogorov-1933"></a>. <span class="beyond"></span></p>
+  <div class="ds-timeline"><script type="application/json">
+  { "label": "Some landmarks in probability",
+    "events": [
+      { "date": "1654", "title": "Letters about an interrupted game", "text": "Pascal and Fermat work out how to divide the stakes." },
+      { "date": "1713", "title": "The first law of large numbers", "text": "Published eight years after Jacob Bernoulli’s death." },
+      { "date": "1763", "title": "Bayes’ essay", "text": "Read to the Royal Society by Richard Price after Bayes’ death." },
+      { "date": "1933", "title": "The axioms", "text": "Kolmogorov builds probability on three short rules." } ] }
+  </script></div>
+  <!-- references -->
 </section>
 
 <section class="note" id="streaks">
