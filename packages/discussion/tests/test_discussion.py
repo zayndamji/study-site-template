@@ -6,6 +6,7 @@ from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PKG))
+sys.path.insert(0, str(PKG.parents[1] / 'tools'))
 
 import ds_cite  # noqa: E402
 import ds_specs  # noqa: E402
@@ -134,6 +135,108 @@ class Passages(unittest.TestCase):
 
     def test_apply(self):
         self.assertEqual(apply('abc', [(1, 1, 'X'), (2, 3, 'Y'), (1, 1, 'Z')]), 'aXZbY')
+
+
+class Locators(unittest.TestCase):
+    def test_loc_has_no_page_prefix(self):
+        out, probs, _ = cite('author-year', '<a class="ds-cite" data-ref="b" data-loc="ch. 2"></a> '
+                             '<a class="ds-cite" data-ref="b" data-loc="ch. 2" data-page="9" data-mode="narrative"></a>')
+        self.assertEqual(text(out), '(Reed 2001b, ch. 2) Reed (2001b, ch. 2, p. 9)')
+        self.assertEqual(probs, [])
+
+
+class Dating(unittest.TestCase):
+    R = {'old': {'authors': [{'name': 'Anon'}], 'year': -350, 'title': 'Early'},
+         'none': {'authors': [{'name': 'Anon'}], 'date': '', 'title': 'Bare'},
+         'late': {'authors': [{'name': 'Anon'}], 'year': 90, 'title': 'Late'}}
+
+    def test_date_suppression_and_bce(self):
+        for style, want in (('author-year', '(Anon, Bare, 3) Anon (350 BCE)'), ('numbered', '[1, p. 3] Anon [2]')):
+            preset = OPTS['stylePresets'][style]
+            citer = ds_cite.Citer(self.R, preset, OPTS, esc)
+            out, _ = ds_cite.rewrite_cites('<a class="ds-cite" data-ref="none" data-page="3"></a> '
+                                           '<a class="ds-cite" data-ref="old" data-mode="narrative"></a>', citer)
+            self.assertEqual(text(out).replace('p. 3', '3') if style == 'author-year' else text(out), want)
+        entry = ds_cite.entry_html('none', self.R['none'], OPTS['stylePresets']['author-year'], OPTS, esc)
+        self.assertEqual(text(entry), 'Anon. Bare.')
+
+    def test_sort(self):
+        order = lambda o: sorted(self.R, key=lambda k: ds_cite.sort_key(self.R[k], o))
+        self.assertEqual(order(OPTS), ['none', 'old', 'late'])
+        self.assertEqual(order(dict(OPTS, undatedSort='last')), ['old', 'late', 'none'])
+
+
+class Punctuation(unittest.TestCase):
+    def test_no_stop_after_a_quoted_stop(self):
+        for style in ('numbered', 'author-year', 'author-page'):
+            for kind in ('article', 'web', 'chapter'):
+                for title in ('Quiet', 'Why?'):
+                    out = text(ds_cite.entry_html('k', {'type': kind, 'title': title},
+                                                  OPTS['stylePresets'][style], OPTS, esc))
+                    self.assertNotRegex(out, r'[.?!]”\.')
+
+
+class Inline(unittest.TestCase):
+    def test_markup(self):
+        self.assertEqual(ds_specs.inline('a *b* <i> [c](https://x.org/?q=1) 2 * 3 * 4 \\*d*', esc),
+                         'a <em>b</em> &lt;i&gt; <a href="https://x.org/?q=1">c</a> 2 * 3 * 4 *d*')
+        self.assertEqual(ds_specs.inline('[x](javascript:alert)', esc), '[x](javascript:alert)')
+
+    def test_citations(self):
+        self.assertEqual(ds_specs.inline('[@@a, 3; ch. 1]', esc),
+                         '<a class="ds-cite" data-ref="a" data-page="3" data-loc="ch. 1" data-mode="narrative"></a>')
+        self.assertIn('data-ref="a b"', ds_specs.inline('[@a @b]', esc))
+
+
+SHEET = ('<p>S <a class="ds-cite" data-ref="b"></a><span class="ds-fn">sheet note</span>'
+         '<span data-except="public"> <a class="ds-cite" data-ref="x"></a></span></p>')
+
+
+class WholeSite(unittest.TestCase):
+    """Builds a real site: the order of the packages, sheets, the gathered page and variants."""
+
+    def build(self, order, variant=None, check=False):
+        import tempfile
+        from studylib.build import build
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'content' / 'units').mkdir(parents=True)
+            (root / 'content' / 'summaries').mkdir()
+            packages = {'discussion': {'bibliographyPage': 'bib.html', 'reportUnused': True}, 'summaries': {}}
+            (root / 'site.json').write_text(json.dumps({
+                'site': {'title': 'T'}, 'variants': {'public': {}},
+                'pages': [{'id': '01', 'title': 'One'}, {'id': '02', 'title': 'Two', 'except': ['public']}],
+                'packages': {n: packages[n] for n in order}}))
+            (root / 'content' / 'references.json').write_text(json.dumps(REFS))
+            (root / 'content' / 'units' / '01.html').write_text(
+                '<section class="note" id="s"><h2>S</h2><p>T<span class="ds-fn">page note</span></p></section>')
+            (root / 'content' / 'units' / '02.html').write_text(
+                '<section class="note" id="s"><h2>S</h2><p><a class="ds-cite" data-ref="a"></a>'
+                '<a class="ds-cite" data-ref="m"></a></p></section>')
+            (root / 'content' / 'summaries' / '01.html').write_text(SHEET)
+            ctx = build(root, quiet=True, copy_static=False, out_dir=root / 'out', variant=variant)
+            problems = [p for pk in ctx.packages if pk.name == 'discussion'
+                        for p in pk.hook('check')(ctx, pk.options, ctx.outputs)]
+            return ctx.outputs, problems
+
+    def test_either_order(self):
+        for order in (('discussion', 'summaries'), ('summaries', 'discussion')):
+            out, problems = self.build(order)
+            self.assertEqual(problems, [], order)
+            page, sheets = out['week-01.html' if 'week-01.html' in out else 'unit-01.html'], out['summaries.html']
+            for html_ in (page, sheets):
+                self.assertNotIn('class="ds-fn"', html_)
+                self.assertIn('[1]</a>', html_)
+                self.assertIn('id="dsref-b"', html_)
+            self.assertLess(page.index('sheet-section'), page.index('class="ds-footnotes"'))
+            self.assertIn('sheet note', page.split('class="ds-footnotes"')[1])
+            self.assertIn('Cited on:', out['bib.html'])
+
+    def test_variant_lists_only_what_it_cites(self):
+        out, problems = self.build(('discussion', 'summaries'), variant='public')
+        self.assertEqual(problems, [])
+        for key, there in (('b', True), ('a', False), ('x', False), ('m', False)):
+            self.assertEqual(f'id="dsref-{key}"' in out['bib.html'], there, key)
 
 
 if __name__ == '__main__':

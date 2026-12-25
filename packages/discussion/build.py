@@ -3,7 +3,9 @@ place their notes, pre-render timelines and argument maps, and check all of it."
 import json
 import re
 
-from ds_cite import (Citer, footnotes, load_references, reference_list, rewrite_cites, sort_key,
+from studylib.build import excluded, strip_variant
+
+from ds_cite import (Citer, footnotes, keys_in, load_references, reference_list, rewrite_cites, sort_key,
                      entry_html, fill, year_suffixes)
 from ds_html import apply, parse, start_tag, text_of
 from ds_specs import argmap_html, check_argmap, check_timeline, timeline_html
@@ -14,7 +16,7 @@ _WIDGETS = (('ds-timeline', 'timeline'), ('ds-argmap', 'argument map'))
 
 
 def configure(ctx, opts):
-    ctx._ds = {'problems': [], 'cited': {}, 'used': set()}
+    ctx._ds = {'problems': [], 'cited': {}, 'used': set(), 'done': set(), 'listed': None}
     refs, problems = {}, []
     path = ctx.site_dir / ctx.config['build']['contentDir'] / opts['referencesFile'] if opts['referencesFile'] else None
     if path and path.exists():
@@ -185,63 +187,162 @@ def layout_page(src, opts, esc):
     return apply(src, edits), problems
 
 
-# --------------------------------------------------------------------------- page hook
+# --------------------------------------------------------------------------- finished pages
+# The work is done on finished pages, not in a `content` hook, so that markup other packages
+# insert (a summary sheet) or gather (the all-sheets page) is handled whatever the package order.
+# Unit pages are done in `extra_pages`, which runs before every `finalize` hook (the search index
+# is built there from the unit pages); pages that packages make are done in `finalize`.
+_NEEDS = ('ds-cite', 'ds-fn', 'ds-passage', 'ds-timeline', 'ds-argmap', 'ds-positions', 'ds-prompt',
+          f'<!-- {MARK_REFS}', f'<!-- {MARK_NOTES}')
+_ARTICLE = '<article id="main">'
+
+
 def _marker(src, name):
     _, comments = parse(src)
     return [(a, b) for a, b, text in comments if text.strip() == name]
 
 
-def content(ctx, opts, page, html):
+def _place(html, name, block, append):
+    """Put a list at its marker (dropping further markers), or else at the end."""
+    spots = _marker(html, name)
+    if spots:
+        return apply(html, [(a, b, block if i == 0 else '') for i, (a, b) in enumerate(spots)])
+    if block and append:
+        html += f'<section class="ds-end">{block}</section>\n'
+    return html
+
+
+def _cited(ctx, page, keys):
     ds = ctx._ds
-    where = page.get('source') or page.get('file')
+    for k in keys:
+        if k in ds['refs']:
+            ds['used'].add(k)
+            pages = ds['cited'].setdefault(k, [])
+            if page is not None and page not in pages:
+                pages.append(page)
+
+
+def _block_page(ctx, node):
+    """The page a gathered block (data-sv-page) came from."""
+    found = [p for p in ctx.ready_pages() if p['id'] == node.attrs.get('data-sv-page')
+             and node.attrs.get('data-sheet-kind', p['kind']) == p['kind']]
+    return found[0] if len(found) == 1 else None
+
+
+def process(ctx, opts, html, page, where):
+    """Citations, footnotes, reference list, passages, timelines and maps of one finished document.
+    page is its entry in site.json, or None for a page a package made."""
+    ds = ctx._ds
+    # variants: finalize hooks run before data-only / data-except parts are removed, and those parts
+    # must not be numbered or listed
+    html = strip_variant(html, ctx.variant)
+    start = html.find(_ARTICLE)
+    end = html.rfind('</article>')
+    if start < 0 or end < 0:
+        return html
+    start += len(_ARTICLE)
+    before, body, after = html[:start], html[start:end], html[end:]
     preset, refs = ds['preset'], ds['refs']
-    has_list = opts['appendReferences'] or bool(_marker(html, MARK_REFS))
+    body, problems = layout_page(body, opts, ctx.esc)
+    has_list = opts['appendReferences'] or bool(_marker(body, MARK_REFS))
     href = '' if has_list else (opts['bibliographyPage'] or None)
     citer = Citer(refs, preset, opts, ctx.esc)
-    html, problems = rewrite_cites(html, citer, href)
-    html, notes, more = footnotes(html, opts, ctx.esc)
+    body, more = rewrite_cites(body, citer, href)
     problems += more
+
+    # each gathered block keeps its own footnotes; numbers run on down the page
+    root, _ = parse(body)
+    blocks = [n for n in root.walk() if 'data-sv-page' in n.attrs] if page is None else []
+    edits, count = [], 0
+    for n in blocks:
+        inner = n.inner(body)
+        _cited(ctx, _block_page(ctx, n), keys_in(inner))
+        for name in (MARK_NOTES, MARK_REFS):     # a sheet's markers are meant for its own page
+            inner = _place(inner, name, '', False)
+        inner, notes, more = footnotes(inner, opts, ctx.esc, count)
+        problems += more
+        count += inner.count('class="ds-fnref"')
+        edits.append((n.open_end, n.close_start, inner + notes))
+    body = apply(body, edits)
+    body, notes, more = footnotes(body, opts, ctx.esc, count)
+    problems += more
+    _cited(ctx, page, citer.order)
+
     link = ''
     if opts['bibliographyPage'] and opts['bibliographyLink']:
         link = f'<p class="ds-allrefs"><a href="{ctx.esc(opts["bibliographyPage"])}">{ctx.esc(opts["bibliographyLink"])}</a></p>'
     listing = reference_list(refs, citer.order, preset, opts, ctx.esc, citer.suffix, opts['referencesHeading'], link)
-    for name, block, append in ((MARK_NOTES, notes, True), (MARK_REFS, listing, opts['appendReferences'])):
-        spots = _marker(html, name)
-        if spots:
-            html = html[:spots[0][0]] + block + html[spots[0][1]:]
-        elif block and append:
-            html += f'<section class="ds-end">{block}</section>\n'
-    ds['used'].update(citer.order)
-    for k in citer.order:
-        ds['cited'].setdefault(k, []).append(page)
-    html, more = layout_page(html, opts, ctx.esc)
-    problems += more
-    if opts['exportAll'] and re.search(r'class="[^"]*(?<![\w-])ds-prompt(?![\w-])', html) and 'ds-export' not in html:
-        html += '<div class="ds-export"></div>\n'
+    body = _place(body, MARK_NOTES, notes, True)
+    body = _place(body, MARK_REFS, listing, opts['appendReferences'])
+    if (page is not None and opts['exportAll'] and re.search(r'class="[^"]*(?<![\w-])ds-prompt(?![\w-])', body)
+            and 'ds-export' not in body):
+        body += '<div class="ds-export"></div>\n'
     for p in problems:
         _problem(ctx, where, p)
-    return html
+    return before + body + after
 
 
-def extra_pages(ctx, opts):
-    name = opts['bibliographyPage']
+def _process_all(ctx, opts, outputs):
     ds = ctx._ds
-    if not name or not ds['refs']:
-        return []
+    pages = {p['file']: p for p in ctx.ready_pages()}
+    for rel in list(outputs):
+        if (rel in ds['done'] or not rel.endswith('.html') or rel == opts['bibliographyPage']
+                or excluded(ctx, rel) or not any(x in outputs[rel] for x in _NEEDS)):
+            continue
+        ds['done'].add(rel)
+        page = pages.get(rel)
+        where = (page.get('source') if page else None) or rel
+        outputs[rel] = process(ctx, opts, outputs[rel], page, where)
+
+
+def bibliography(ctx, opts):
+    """The inside of the bibliography page: the works this build cites (or all of them)."""
+    ds = ctx._ds
     refs, preset, esc = ds['refs'], ds['preset'], ctx.esc
     suffix = year_suffixes(refs, opts) if preset.get('yearSuffix') else {}
     items = []
-    for k in sorted(refs, key=lambda k: sort_key(refs[k])):
+    for k in sorted(refs, key=lambda k: sort_key(refs[k], opts)):
+        if not opts['bibliographyAll'] and k not in ds['cited']:
+            continue
         cited = ''
         pages = ds['cited'].get(k)
         if pages and opts['citedOnLabel']:
             links = ', '.join(f'<a href="{esc(p["href"])}">{esc(p["label"])}</a>' for p in pages)
             cited = f' <span class="ds-citedon">{esc(opts["citedOnLabel"])} {links}</span>'
         items.append(f'<li id="dsref-{esc(k)}">{entry_html(k, refs[k], preset, opts, esc, suffix.get(k, ""))}{cited}</li>')
-    main = (f'<header class="page-head"><h1>{esc(opts["bibliographyTitle"])}</h1></header>\n'
-            f'<div class="ds-references"><ul class="ds-reflist">{"".join(items)}</ul></div>')
+    return f'<div class="ds-references"><ul class="ds-reflist">{"".join(items)}</ul></div>'
+
+
+def extra_pages(ctx, opts):
+    _process_all(ctx, opts, ctx.outputs)
+    name = opts['bibliographyPage']
+    if not name or not ctx._ds['refs']:
+        return []
+    listed = ctx._ds['listed'] = bibliography(ctx, opts)
+    main = f'<header class="page-head"><h1>{ctx.esc(opts["bibliographyTitle"])}</h1></header>\n{listed}'
     title = f'{opts["bibliographyTitle"]} · {ctx.config["site"]["title"]}'
     return [(name, ctx.render_document(title=title, main=main, kind='bibliography', page_id='bibliography', rail=False))]
+
+
+def finalize(ctx, opts, outputs):
+    _process_all(ctx, opts, outputs)
+    name = opts['bibliographyPage']
+    if ctx._ds['listed'] is not None and name in outputs:
+        # pages made by packages may have cited more works
+        outputs[name] = outputs[name].replace(ctx._ds['listed'], bibliography(ctx, opts), 1)
+
+
+def _cited_in_sources(ctx):
+    """Keys cited anywhere in the content folder, so that a work cited only in a part or page that
+    this variant leaves out is not reported as unused."""
+    keys = set()
+    for path in sorted(ctx.content_dir.rglob('*.html')):
+        text = path.read_text(encoding='utf-8', errors='replace')
+        for m in re.finditer(r'data-ref\s*=\s*(["\'])(.*?)\1', text):
+            keys.update(m.group(2).split())
+        for m in re.finditer(r'\[@@?([^\[\]]+)\]', text):
+            keys.update(k.lstrip('@') for k in m.group(1).split(';')[0].split(',')[0].split())
+    return keys
 
 
 def check(ctx, opts, outputs):
@@ -252,7 +353,8 @@ def check(ctx, opts, outputs):
             continue
         root, _ = parse(html)
         for n in root.walk():
-            if not n.has('ds-prompt'):
+            # a gathered copy of a sheet repeats its page's prompts, which share the saved answer
+            if not n.has('ds-prompt') or _gathered(n):
                 continue
             did = n.attrs.get('data-id')
             if not did:
@@ -262,6 +364,15 @@ def check(ctx, opts, outputs):
             else:
                 seen[did] = rel
     if opts['reportUnused']:
+        used = ctx._ds['used'] | _cited_in_sources(ctx)
         problems += [f'{ctx._ds["file"]}: discussion: reference "{k}" is never cited'
-                     for k in ctx._ds['refs'] if k not in ctx._ds['used']]
+                     for k in ctx._ds['refs'] if k not in used]
     return problems
+
+
+def _gathered(node):
+    while node is not None:
+        if 'data-sv-page' in node.attrs:
+            return True
+        node = node.parent
+    return False

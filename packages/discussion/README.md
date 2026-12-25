@@ -18,7 +18,8 @@ For subjects built on reading and argument:
 - **Citations, footnotes and references**, written by the build from one reference file.
 
 The build numbers passages, draws timelines and maps and writes all citations, so these read without
-JavaScript. Response boxes and buttons need it.
+JavaScript. Response boxes and buttons need it. It works on finished pages, so markup that another
+package inserts (a summary sheet) or gathers (the all-sheets page) is handled too, in any package order.
 
 ### Next to other packages
 - `fidelity` marks *quoted wording* (`blockquote.quote`, `q.quote`); this package says *which work*.
@@ -100,10 +101,12 @@ JavaScript. Response boxes and buttons need it.
 | `citeEtAlFrom` | `3` | Shorten a citation to the first name from this many authors (0 = never). |
 | `listEtAlFrom` | `8` | Shorten a reference list entry from this many authors (0 = never). |
 | `noDate` | `"n.d."` | Year of a work without one. |
+| `undatedSort` | `"first"` | Where works without a year come among one author's works: `"first"` or `"last"`. |
 | `showUrls` | `true` | Print an entry's http(s) url after it. |
 | `bibliographyPage` | `""` | File name (e.g. "bibliography.html") of a page listing every reference; empty = none. |
 | `bibliographyTitle` | `"Bibliography"` | Title of that page. |
 | `bibliographyLink` | `"All references"` | Link under each page's list to that page; empty = none. |
+| `bibliographyAll` | `false` | List every work in the reference file on the bibliography page, not only those this build cites. |
 | `citedOnLabel` | `"Cited on:"` | Before the pages that cite a work, on the bibliography page; empty = leave out. |
 | `reportUnused` | `false` | study.py check reports references that no page cites. |
 | `stylePresets` | see package.json | Citation styles. Override single templates, e.g. {"numbered": {"entries": {"book": "…"}}}. {field} is replaced, <<…>> is dropped when a field inside is empty, *…* is italic. |
@@ -154,7 +157,8 @@ followed by the second.
 `date` / `end`: a year (`1817`, `-500`, `"500 BCE"`, `"14 CE"`), `"1817-06"` or `"1817-06-12"`, with
 an optional `"c."` in front (or `"approx": true` / `"endApprox": true`). There is no year 0; `-500`
 means 500 BCE. `dateLabel` replaces the written date (e.g. "3rd century") while `date` still orders it.
-More than three lanes are stacked, each event naming its lane.
+More than three lanes are stacked, each event naming its lane. The length of a span with an
+approximate end is written as approximate too ("c. 62 years").
 
 ### Argument map
 ```html
@@ -164,6 +168,19 @@ More than three lanes are stacked, each event naming its lane.
 </script></div>
 ```
 Use `"roots": [ … ]` for several claims. Types come from `argumentTypes`.
+
+### Text inside timelines and maps
+`title` and `text` of an event, and `text`, `note` and `source` of a node, take a little inline markup:
+
+| Write | Get |
+|---|---|
+| `[@key]`, `[@key, 12]`, `[@key; ch. 3]`, `[@one @two]` | a citation; `, ` gives a page, `; ` any other locator |
+| `[@@key]` | a citation in the running text (narrative) |
+| `[words](https://example.org)` | a link: http, https, mailto, `#anchor` or a relative address |
+| `*words*` | emphasis (`\\*` in the JSON keeps an asterisk) |
+
+HTML is not read: it is shown as written. In content added later in the browser, links and emphasis
+work but citations are left as typed.
 
 ### Positions table
 ```html
@@ -183,24 +200,38 @@ Use `"roots": [ … ]` for several claims. Types come from `argumentTypes`.
 ```
 Types: `book`, `article`, `chapter`, `web`, `other`. Fields: `authors` (or `author`), `editors`,
 `year`, `title`, `short`, `container` (journal, book or site), `publisher`, `place`, `volume`,
-`issue`, `pages`, `edition`, `url`, `note`.
+`issue`, `pages`, `edition`, `url`, `note`, `date`.
+
+- `year` orders an author's works. A negative number is before the common era (`-350` prints as
+  `eraBce`).
+- `date` replaces the printed year, for a work whose date is not one year (`"c. 350 BCE"`, `"5th century"`).
+  `"date": ""` prints no date at all (and no "n.d."), the usual choice for a classical text cited by
+  its own divisions.
 
 ```html
 <a class="ds-cite" data-ref="key" data-page="12"></a>        <!-- [1, p. 12] or (Family 2001, p. 12) -->
 <a class="ds-cite" data-ref="key" data-mode="narrative"></a> <!-- Family [1]  or  Family (2001) -->
 <a class="ds-cite" data-ref="one two"></a>                   <!-- several works -->
+<a class="ds-cite" data-ref="key" data-loc="ch. 3"></a>      <!-- a locator printed as written: no "p." -->
 <span class="ds-fn">A footnote, <em>inline</em> where its mark goes.</span>
 <!-- footnotes -->
 <!-- references -->
 ```
-Without the two comments the lists go at the end of the page. Numbering restarts on each page.
+Without the two comments the lists go at the end of the page, after anything other packages add.
+Numbering restarts on each page. Use `data-loc` for chapters, sections, lines, act and scene, or
+marginal numbers; `data-page` adds the style's page prefix. With both, the locator comes first.
+
+On a page that gathers other pages' content (the `summaries` all-sheets page), footnotes sit under
+each sheet, numbered down the page, and one reference list closes the page.
+
+The bibliography page lists the works cited in that build, so a variant that leaves pages or parts
+out does not list what only they cite (`bibliographyAll` lists everything).
 
 The presets `numbered`, `author-year` and `author-page` are conventions **in the manner of** common
 styles; they do not claim to conform to any published style guide. Check the output against the
 guide you must follow and adjust `stylePresets`.
 
-Citations and footnotes are written at build time, on unit pages only: markup added later in the
-browser, and pages other packages generate, are not processed.
+Citations and footnotes are written at build time: markup added later in the browser is not processed.
 
 ### Checks
 `study.py check` reports: a bad reference file or unknown key, unused references (`reportUnused`),
@@ -212,6 +243,7 @@ anchors and anchors without notes.
 
 `Study.discussion`:
 - `countWords(text)`, `formatResponses([{question, response}], title, emptyText)`
+- `inlineParts(text)`: spec text split into strings, emphasis and links
 - `parseDate(value)`, `formatDate(date, options, showCE, approx)`, `dateValue(date)`, `yearsBetween(a, b)`
 - `timelineLayout(spec, options?)`: ordered events with lane numbers and date text
 - `responses(root?)`: `[{id, question, response}]`; `responseKey(id)`: the `Study.store` key

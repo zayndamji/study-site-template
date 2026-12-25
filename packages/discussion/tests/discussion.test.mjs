@@ -51,7 +51,7 @@ test('timeline layout orders events, assigns lanes and writes dates', () => {
   assert.deepEqual(plain(tl.items.map((i) => i.title)), ['span', 'bce', 'day']);
   assert.deepEqual(plain(tl.items.map((i) => i.date)), ['c. 500 BCE – 480 BCE', '44 BCE', '14 October 1066 CE']);
   assert.deepEqual(plain(tl.items.map((i) => i.lane)), [0, 0, 1]);
-  assert.equal(tl.items[0].duration, '20 years');
+  assert.equal(tl.items[0].duration, 'c. 20 years');
   assert.equal(tl.filter, true);
   assert.equal(D.timelineLayout({ events: [{ date: 'soon', title: 'x' }] }), null);
 });
@@ -69,4 +69,15 @@ test('saved responses are read by data-id', () => {
   saved[D.responseKey('q1')] = 'kept';
   const prompt = { dataset: { id: 'q1' }, querySelector: (s) => (s === '.ds-q' ? { textContent: ' A\n question? ' } : null) };
   assert.deepEqual(plain(D.responses({ querySelectorAll: () => [prompt] })), [{ id: 'q1', question: 'A question?', response: 'kept' }]);
+});
+
+test('inline markup of spec text', () => {
+  assert.deepEqual(plain(D.inlineParts('a *b* [c](#d) 2 * 3 * 4 [@k]')),
+    ['a ', { em: ['b'] }, ' ', { href: '#d', parts: ['c'] }, ' 2 * 3 * 4 [@k]']);
+  assert.deepEqual(plain(D.inlineParts('[x](javascript:alert)')), ['[x](javascript:alert)']);
+});
+
+test('the length of an approximate span is approximate', () => {
+  const t = D.timelineLayout({ events: [{ date: 'c. 384 BCE', end: '322 BCE', title: 't' }] }, options);
+  assert.equal(t.items[0].duration, 'c. 62 years');
 });

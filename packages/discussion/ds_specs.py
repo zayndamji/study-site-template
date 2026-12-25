@@ -1,8 +1,9 @@
 """Dates, timeline and argument-map specs: validation and the static HTML (so both read without
 JavaScript). discussion.js renders the same structure for content added later."""
+import html as _html
 import re
 
-from ds_cite import fill
+from ds_cite import KEY_RX, fill
 
 DATE_RX = re.compile(r'^\s*(?P<circa>c\.|ca\.|circa|~)?\s*(?P<sign>-)?(?P<y>\d{1,7})'
                      r'(?:-(?P<m>\d\d)(?:-(?P<d>\d\d))?)?\s*(?P<era>BCE|BC|CE|AD)?\s*$', re.I)
@@ -38,6 +39,56 @@ def years_between(a, b):
     """Whole years from a to b, by year number; there is no year 0 between 1 BCE and 1 CE."""
     n = b['y'] - a['y']
     return n - 1 if a['y'] < 0 < b['y'] else n
+
+
+# Inline markup allowed in timeline and argument-map text (same patterns in discussion.js):
+# [@key] [@key, 12] [@key; ch. 3] [@one @two] cite, [@@key] cites in the running text,
+# [words](url) links, *words* emphasis. A backslash keeps the next of these characters as it is.
+INLINE_RX = re.compile(r'\\(?P<lit>[\\*\[\]])'
+                       r'|\[(?P<at>@@?)(?P<cite>[^\[\]]+)\]'
+                       r'|\[(?P<label>[^\[\]]+)\]\((?P<url>[^()\s]+)\)'
+                       r'|(?<![\w*])\*(?=[^\s*])(?P<em>[^*]+?)(?<=[^\s*])\*(?![\w*])')
+
+
+def safe_url(url):
+    """http(s), mailto, #fragment or a relative path; no other scheme."""
+    scheme = re.match(r'[A-Za-z][\w+.-]*:', url)
+    if scheme:
+        return scheme.group(0).lower() in ('http:', 'https:', 'mailto:')
+    return not url.startswith(('//', '\\'))
+
+
+def _cite_tag(at, body):
+    body, _, loc = body.partition(';')
+    keys, _, page = body.partition(',')
+    keys = [k.lstrip('@') for k in keys.split()]
+    if not keys or not all(KEY_RX.match(k) for k in keys):
+        return None
+    attrs = [('data-ref', ' '.join(keys)), ('data-page', page.strip()), ('data-loc', loc.strip()),
+             ('data-mode', 'narrative' if at == '@@' else '')]
+    return '<a class="ds-cite"' + ''.join(f' {k}="{_html.escape(v)}"' for k, v in attrs if v) + '></a>'
+
+
+def inline(text, esc):
+    """Escaped HTML for one text field of a spec. Citations become empty .ds-cite links that the
+    citation pass fills."""
+    text = str(text)
+    out, at = [], 0
+    for m in INLINE_RX.finditer(text):
+        g = m.groupdict()
+        if g['lit']:
+            piece = esc(g['lit'])
+        elif g['cite']:
+            piece = _cite_tag(g['at'], g['cite'])
+        elif g['label']:
+            piece = f'<a href="{esc(g["url"])}">{inline(g["label"], esc)}</a>' if safe_url(g['url']) else None
+        else:
+            piece = f'<em>{inline(g["em"], esc)}</em>'
+        if piece is None:
+            continue
+        out.append(esc(text[at:m.start()]) + piece)
+        at = m.end()
+    return ''.join(out) + esc(text[at:])
 
 
 def format_date(d, o, show_ce, circa=False):
@@ -122,6 +173,9 @@ def timeline_layout(spec, o):
             n = years_between(a, b)
             if n >= 1:
                 duration = fill(o.get('durationOne' if n == 1 else 'durationMany'), {'n': n})
+                # a length measured from an approximate date is approximate too
+                if a['circa'] or b['circa'] or e.get('approx') or e.get('endApprox'):
+                    duration = fill(o.get('circaFormat'), {'date': duration})
         lane = index.get(e.get('lane'), 0)
         items.append({'title': e['title'], 'text': e.get('text', ''), 'date': label, 'duration': duration,
                       'lane': lane, 'laneLabel': lanes[lane]['label'] if lanes else '', 'span': bool(b),
@@ -144,10 +198,10 @@ def timeline_html(spec, o, esc):
         cls = 'ds-ev' + (' ds-span' if it['span'] else '') + (' ds-approx' if it['approx'] else '')
         dur = f'<span class="ds-ev-dur">{esc(it["duration"])}</span>' if it['duration'] else ''
         lane = f'<span class="ds-ev-lane">{esc(it["laneLabel"])}</span>' if it['laneLabel'] else ''
-        text = f'<p class="ds-ev-text">{esc(it["text"])}</p>' if it['text'] else ''
+        text = f'<p class="ds-ev-text">{inline(it["text"], esc)}</p>' if it['text'] else ''
         items.append(f'<li class="{cls}" data-lane="{it["lane"]}" style="--lane:{it["lane"] + 2}">'
                      f'<p class="ds-ev-date">{esc(it["date"])}{dur}</p>'
-                     f'<div class="ds-ev-card">{lane}<p class="ds-ev-title">{esc(it["title"])}</p>{text}</div></li>')
+                     f'<div class="ds-ev-card">{lane}<p class="ds-ev-title">{inline(it["title"], esc)}</p>{text}</div></li>')
     label = esc(spec.get('label') or o.get('timelineLabel'))
     return (f'<div class="ds-render ds-tl{stack}" style="--lanes:{n}" data-filter="{"1" if t["filter"] else ""}">{head}'
             f'<ol class="ds-tl-list" aria-label="{label}">{"".join(items)}</ol></div>')
@@ -199,11 +253,11 @@ def argmap_html(spec, o, esc):
         mark = f'<span class="ds-am-mark" aria-hidden="true">{esc(t.get("mark"))}</span> ' if t.get('mark') else ''
         rel = f' <span class="ds-am-rel">· {esc(t.get("relation"))}</span>' if t.get('relation') else ''
         out = (f'<li class="ds-am-node ds-am-{kind_cls} ds-line-{line}"><div class="ds-am-card">'
-               f'<p class="ds-am-type">{mark}{esc(t.get("label") or kind)}{rel}</p><p class="ds-am-text">{esc(n["text"])}</p>')
+               f'<p class="ds-am-type">{mark}{esc(t.get("label") or kind)}{rel}</p><p class="ds-am-text">{inline(n["text"], esc)}</p>')
         if n.get('note'):
-            out += f'<p class="ds-am-note">{esc(n["note"])}</p>'
+            out += f'<p class="ds-am-note">{inline(n["note"], esc)}</p>'
         if n.get('source'):
-            out += f'<p class="ds-am-source">{esc(n["source"])}</p>'
+            out += f'<p class="ds-am-source">{inline(n["source"], esc)}</p>'
         out += '</div>'
         kids = n.get('children') or []
         if kids:

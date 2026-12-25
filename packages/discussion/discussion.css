@@ -22,7 +22,7 @@
 .ds-passage .ds-title, .ds-passage figcaption { font: 650 1rem var(--f-display); color: var(--ink); margin: 0 0 12px; }
 .ds-col { min-width: 0; margin-bottom: 16px; overflow-wrap: break-word; }
 .ds-col > * { margin: 0 0 4px; padding-inline-start: 2.6rem; position: relative; }
-.ds-col > .ds-unit::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.25em; width: 1.9rem; text-align: end; font: 0.75rem/1.65 var(--f-mono); color: var(--muted); direction: ltr; }
+.ds-col > .ds-unit::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.25em; width: 1.9rem; text-align: end; font: 0.75rem/1.65 var(--f-mono); color: var(--muted); }
 .ds-col > .ds-unit[data-show]::before { content: attr(data-n); }
 .ds-passage:not([data-kind="verse"]) .ds-col > p { margin-bottom: 14px; }
 /* verse: a wrapped line hangs under its start */
@@ -48,9 +48,10 @@
   .ds-passage.ds-cols-2 > figcaption, .ds-passage.ds-cols-2 > .ds-title { grid-row: 1; }
   .ds-passage.ds-cols-2 > .ds-passage-bar { grid-row: 1000; margin-top: 12px; }
 }
-@media screen and (min-width: 1200px) {
-  .ds-margin .ds-notewrap { float: right; clear: right; width: 15rem; margin-inline-end: -17rem; padding: 0; }
-  .ds-margin .ds-note { margin-top: 0; }
+/* ds-fits is set by the script when there is room for the notes beside the passage */
+@media screen {
+  .ds-margin.ds-fits .ds-notewrap { float: right; float: inline-end; clear: both; width: 15rem; margin-inline-end: -17rem; padding: 0; }
+  .ds-margin.ds-fits .ds-note { margin-top: 0; }
 }
 
 /* ---------- timelines ---------- */
@@ -91,6 +92,7 @@
 .ds-argmap { margin: 26px 0; }
 .ds-am-tree, .ds-am-tree ul { list-style: none; margin: 0; padding: 0; }
 .ds-am-tree li { margin: 0; }
+.ds-am-tree > li + li { margin-top: 14px; }
 .ds-am-card { padding: 9px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow-wrap: break-word; }
 .ds-am-card p { margin: 0; line-height: 1.45; }
 .ds-am-type { font: 650 0.75rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--term); margin-bottom: 3px !important; }

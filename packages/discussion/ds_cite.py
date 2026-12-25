@@ -7,7 +7,7 @@ from ds_html import apply, parse, start_tag
 
 TYPES = ('book', 'article', 'chapter', 'web', 'other')
 FIELDS = ('type', 'authors', 'author', 'editors', 'year', 'title', 'short', 'container', 'publisher', 'place',
-          'volume', 'issue', 'pages', 'edition', 'url', 'note')
+          'volume', 'issue', 'pages', 'edition', 'url', 'note', 'date')
 KEY_RX = re.compile(r'^[A-Za-z0-9][\w:.-]*$')
 
 
@@ -106,23 +106,42 @@ def short_title(r):
     return ' '.join(words[:4]) + ('…' if len(words) > 4 else '')
 
 
-def sort_key(r):
+def year_of(r):
+    """The year as a whole number (negative: before the common era), or None."""
+    m = re.match(r'\s*(-?\d+)', str(r.get('year') or ''))
+    return int(m.group(1)) if m else None
+
+
+def shown_date(r, o):
+    """The date printed for a work. An entry's "date" replaces its year; "" or false prints none."""
+    if 'date' in r:
+        return str(r['date'] or '')
+    year = str(r.get('year') or '')
+    if re.match(r'-\d+$', year):
+        return fill(o.get('eraBce') or '{year} BCE', {'year': year[1:]})
+    return year or str(o.get('noDate') or '')
+
+
+def sort_key(r, o=None):
     def norm(s):
         return ''.join(c for c in unicodedata.normalize('NFKD', str(s).casefold()) if not unicodedata.combining(c))
     people = authors_of(r)
     lead = ' '.join(f'{f} {g}' for f, g in people) if people else r.get('title', '')
-    return (norm(lead), str(r.get('year') or ''), norm(r.get('title', '')))
+    year = year_of(r)
+    last = (o or {}).get('undatedSort') == 'last'
+    return (norm(lead), ((1 if last else 0) if year is None else (0 if last else 1)), year or 0, norm(r.get('title', '')))
 
 
 def year_suffixes(refs, o):
     """{key: 'a'|'b'…} for works that would read the same in an author-year citation."""
     same = {}
     for k, r in refs.items():
-        same.setdefault((cite_authors(r, o), str(r.get('year') or '')), []).append(k)
+        if shown_date(r, o):            # a work printed without a date cannot carry a letter after it
+            same.setdefault((cite_authors(r, o), shown_date(r, o)), []).append(k)
     out = {}
     for group in same.values():
         if len(group) > 1:
-            for i, k in enumerate(sorted(group, key=lambda k: (sort_key(refs[k]), k))):
+            for i, k in enumerate(sorted(group, key=lambda k: (sort_key(refs[k], o), k))):
                 out[k] = 'abcdefghijklmnopqrstuvwxyz'[i % 26]
     return out
 
@@ -151,9 +170,8 @@ def template(tmpl, vals, esc):
     for kind, text in tokens:
         if kind == 't':
             # "J." followed by the template's "." (or "?" then ".") must not double up
-            if text[:1] == '.' and last[-1:] in '.?!' and last:
-                text = text[1:]
-            elif text[:2] in ('.”', '."') and last[-1:] in '.?!' and last:
+            stopped = re.search(r'[.?!]["”’\']*$', last)
+            if text[:1] == '.' and stopped:
                 text = text[1:]
             out.append(esc(text).replace('*', '\x01'))
         else:
@@ -166,11 +184,11 @@ def template(tmpl, vals, esc):
 
 def entry_html(key, r, preset, o, esc, suffix=''):
     entries = preset.get('entries') or {}
-    year = str(r.get('year') or '')
+    year = shown_date(r, o)
     vals = {f: r.get(f) for f in FIELDS}
     vals.update(authors=list_authors(authors_of(r), o),
                 editors=join_names([f'{g} {f}'.strip() for f, g in names(r.get('editors'))], o),
-                year=(year or o.get('noDate') or '') + suffix)
+                year=year + suffix)
     html = template(entries.get(r.get('type', 'other')) or entries.get('other'), vals, esc)
     if r.get('note'):
         html += ' ' + esc(r['note'])
@@ -191,28 +209,38 @@ class Citer:
         for r in refs.values():
             a = cite_authors(r, o)
             count[a] = count.get(a, 0) + 1
-        self.ambiguous = {a for a, n in count.items() if n > 1} if preset.get('addTitle') else set()
+        self.shared = {a for a, n in count.items() if n > 1}
+        self.ambiguous = self.shared if preset.get('addTitle') else set()
 
-    def loc(self, page):
-        if not page:
-            return ''
-        many = re.search(r'[-–,]', page)
-        return fill(self.preset.get('pagesFormat' if many else 'pageFormat') or '{page}', {'page': page})
+    def loc(self, page, loc=''):
+        """The locator: "loc" is printed as written, "page" gets the style's page prefix."""
+        out = []
+        if loc:
+            out.append(fill(self.preset.get('locFormat') or '{loc}', {'loc': loc}))
+        if page:
+            many = re.search(r'[-–,]', page)
+            out.append(fill(self.preset.get('pagesFormat' if many else 'pageFormat') or '{page}', {'page': page}))
+        return ', '.join(out)
 
-    def item(self, key, page, narrative):
+    def item(self, key, page, narrative, loc=''):
         r = self.refs[key]
         if key not in self.order:
             self.order.append(key)
         authors = cite_authors(r, self.o)
-        if authors in self.ambiguous and authors_of(r):
+        date = shown_date(r, self.o)
+        # undated works by one author are told apart by title, as there is no year to add a letter to
+        undated_twin = self.preset.get('yearSuffix') and not date and authors in self.shared
+        if (authors in self.ambiguous or undated_twin) and authors_of(r):
             authors += ', ' + short_title(r)
-        vals = {'n': self.order.index(key) + 1, 'authors': authors, 'loc': self.loc(page),
-                'year': str(r.get('year') or self.o.get('noDate') or '') + self.suffix.get(key, '')}
+        year = date + self.suffix.get(key, '') if date else ''
+        where = self.loc(page, loc)
+        vals = {'n': self.order.index(key) + 1, 'authors': authors, 'loc': where, 'year': year,
+                'yearloc': ', '.join(x for x in (year, where) if x)}
         return template(self.preset.get('narrative' if narrative else 'item'), vals, self.esc)
 
 
 def rewrite_cites(src, citer, list_href=''):
-    """Fill every <a class="ds-cite" data-ref="key [key…]" data-page="…">. -> (html, problems)."""
+    """Fill every <a class="ds-cite" data-ref="key [key…]" data-page="…" data-loc="…">. -> (html, problems)."""
     root, _ = parse(src)
     edits, problems = [], []
     esc, preset = citer.esc, citer.preset
@@ -230,9 +258,11 @@ def rewrite_cites(src, citer, list_href=''):
             continue
         narrative = n.attrs.get('data-mode') == 'narrative'
         page = n.attrs.get('data-page', '').strip()
+        loc = n.attrs.get('data-loc', '').strip()
         links = []
         for k in keys:
-            text = citer.item(k, page if len(keys) == 1 else '', narrative)
+            one = len(keys) == 1
+            text = citer.item(k, page if one else '', narrative, loc if one else '')
             href = f'{list_href}#dsref-{k}' if list_href is not None else ''
             links.append((href, text))
         a, b = ('', '') if narrative else (esc(preset.get('open') or ''), esc(preset.get('close') or ''))
@@ -257,7 +287,7 @@ def reference_list(refs, keys, preset, o, esc, suffix, heading='', after=''):
         return ''
     numbered = preset.get('numbered')
     if not numbered:
-        keys = sorted(keys, key=lambda k: sort_key(refs[k]))
+        keys = sorted(keys, key=lambda k: sort_key(refs[k], o))
     items = ''.join(f'<li id="dsref-{esc(k)}">{entry_html(k, refs[k], preset, o, esc, suffix.get(k, ""))}</li>'
                     for k in keys)
     tag = 'ol' if numbered else 'ul'
@@ -266,8 +296,8 @@ def reference_list(refs, keys, preset, o, esc, suffix, heading='', after=''):
     return f'<div class="ds-references">{head}<{tag} class="{cls}">{items}</{tag}>{after}</div>'
 
 
-def footnotes(src, o, esc):
-    """Turn <span class="ds-fn">…</span> into numbered marks and collect the notes.
+def footnotes(src, o, esc, start=0):
+    """Turn <span class="ds-fn">…</span> into numbered marks (from start + 1) and collect the notes.
     -> (html with marks, footnote list html or '', problems)"""
     root, _ = parse(src)
     edits, notes, problems = [], [], []
@@ -280,7 +310,7 @@ def footnotes(src, o, esc):
         if not inner:
             problems.append('empty .ds-fn footnote')
         notes.append(inner)
-        i = len(notes)
+        i = start + len(notes)
         label = esc(fill(o.get('footnoteLabel'), {'n': i}))
         edits.append((n.start, n.end,
                       f'<sup class="ds-fnref"><a id="dsfnref-{i}" href="#dsfn-{i}" aria-label="{label}">{i}</a></sup>'))
@@ -288,12 +318,19 @@ def footnotes(src, o, esc):
         return src, '', problems
     back = esc(o.get('footnoteBack') or '')
     items = ''.join(f'<li id="dsfn-{i}">{t} <a class="ds-fnback" href="#dsfnref-{i}" aria-label="{back}">↩</a></li>'
-                    for i, t in enumerate(notes, 1))
+                    for i, t in enumerate(notes, start + 1))
     head = f'<h3>{esc(o["footnotesHeading"])}</h3>' if o.get('footnotesHeading') else ''
-    return apply(src, edits), f'<div class="ds-footnotes">{head}<ol>{items}</ol></div>', problems
+    first = f' start="{start + 1}"' if start else ''
+    return apply(src, edits), f'<div class="ds-footnotes">{head}<ol{first}>{items}</ol></div>', problems
 
 
 def _ancestors(n):
     while n.parent is not None:
         n = n.parent
         yield n
+
+
+def keys_in(fragment):
+    """Reference keys of every filled .ds-cite in a piece of the finished page."""
+    root, _ = parse(fragment)
+    return [k for n in root.walk() if n.has('ds-cite') for k in (n.attrs.get('data-ref') or '').split()]

@@ -7,7 +7,7 @@
    structure for content added later (Study.enhance).
    Responses are saved per data-id under the store key "ds:resp:<id>".
    API: Study.discussion = { countWords, formatResponses, parseDate, formatDate,
-        dateValue, yearsBetween, timelineLayout, responseKey, responses(root) }
+        dateValue, yearsBetween, timelineLayout, inlineParts, responseKey, responses(root) }
    ========================================================================== */
 (function () {
   'use strict';
@@ -58,6 +58,33 @@
   const dateValue = (d) => d.y + (d.m ? d.m / 13 : 0) + (d.d ? d.d / 13 / 32 : 0);
   const yearsBetween = (a, b) => b.y - a.y - (a.y < 0 && b.y > 0 ? 1 : 0);
 
+  // inline markup of spec text, as INLINE_RX in ds_specs.py
+  const INLINE_RX = /\\([\\*[\]])|\[([^[\]]+)\]\(([^()\s]+)\)|(?<![\p{L}\p{N}_*])\*(?=[^\s*])([^*]+?)(?<=[^\s*])\*(?![\p{L}\p{N}_*])/gu;
+  const safeUrl = (url) => {
+    const scheme = /^[A-Za-z][\w+.-]*:/.exec(url);
+    return scheme ? ['http:', 'https:', 'mailto:'].includes(scheme[0].toLowerCase()) : !/^(\/\/|\\)/.test(url);
+  };
+  /** Text of a spec field as a list of strings, {em: parts} and {href, parts}. Citations stay as written. */
+  function inlineParts(text) {
+    const s = String(text === undefined || text === null ? '' : text);
+    const out = [];
+    let at = 0;
+    for (const m of s.matchAll(INLINE_RX)) {
+      let part = m[1];
+      if (m[3] !== undefined) part = safeUrl(m[3]) ? { href: m[3], parts: inlineParts(m[2]) } : null;
+      else if (m[4] !== undefined) part = { em: inlineParts(m[4]) };
+      if (part === null) continue;
+      if (m.index > at) out.push(s.slice(at, m.index));
+      out.push(part);
+      at = m.index + m[0].length;
+    }
+    if (at < s.length) out.push(s.slice(at));
+    return out;
+  }
+  const inlineNodes = (parts) => parts.map((p) => (typeof p === 'string' ? p
+    : p.em ? h('em', null, inlineNodes(p.em)) : h('a', { href: p.href }, inlineNodes(p.parts))));
+  const rich = (tag, cls, text) => h(tag, { class: cls }, inlineNodes(inlineParts(text)));
+
   function formatDate(d, o, showCE, circa) {
     let year = String(Math.abs(d.y));
     if (d.y < 0) year = fill(o.eraBce, { year });
@@ -87,9 +114,11 @@
       }
       const n = b ? yearsBetween(a, b) : 0;
       const lane = Math.max(0, lanes.findIndex((l) => l.id === e.lane));
+      const rough = a.circa || (b && b.circa) || e.approx || e.endApprox;
+      const length = o.timelineDuration && n >= 1 ? fill(n === 1 ? o.durationOne : o.durationMany, { n }) : '';
       return {
         title: e.title, text: e.text || '', date, lane,
-        duration: o.timelineDuration && n >= 1 ? fill(n === 1 ? o.durationOne : o.durationMany, { n }) : '',
+        duration: length && rough ? fill(o.circaFormat, { date: length }) : length,
         laneLabel: lanes.length ? lanes[lane].label : '', span: !!b, approx: !!(e.approx || a.circa),
       };
     });
@@ -248,6 +277,15 @@
     if (O.notePlacement === 'margin' && cols.length === 1) host.classList.add('ds-margin');
   }
 
+  /** Margin notes need 17rem beside the passage (15rem wide and a 2rem gap), whatever the column width. */
+  function fitMargin(host) {
+    if (!host.classList.contains('ds-margin')) return;
+    const box = host.getBoundingClientRect();
+    const page = document.documentElement;
+    const room = getComputedStyle(host).direction === 'rtl' ? box.left : page.clientWidth - box.right;
+    host.classList.toggle('ds-fits', box.width > 0 && room >= 17 * parseFloat(getComputedStyle(page).fontSize));
+  }
+
   function mountPassage(host) {
     if (host.dataset.dsDone) return;
     host.dataset.dsDone = '1';
@@ -265,6 +303,7 @@
     const set = (a, open) => {
       const note = noteOf(a);
       if (!note) return;
+      if (open) fitMargin(host);
       a.setAttribute('aria-expanded', String(open));
       note.classList.toggle('ds-open', open);
     };
@@ -284,6 +323,7 @@
     all.addEventListener('click', () => { const open = !syncAll(); anchors.forEach((a) => set(a, open)); syncAll(); });
     syncAll();
     host.append(h('div', { class: 'ds-passage-bar' }, all));
+    fitMargin(host);
   }
 
   // ---------- timelines ----------
@@ -300,7 +340,7 @@
       const li = h('li', { class: 'ds-ev' + (it.span ? ' ds-span' : '') + (it.approx ? ' ds-approx' : ''), 'data-lane': it.lane },
         h('p', { class: 'ds-ev-date' }, it.date, it.duration ? h('span', { class: 'ds-ev-dur', text: it.duration }) : null),
         h('div', { class: 'ds-ev-card' }, it.laneLabel ? h('span', { class: 'ds-ev-lane', text: it.laneLabel }) : null,
-          h('p', { class: 'ds-ev-title', text: it.title }), it.text ? h('p', { class: 'ds-ev-text', text: it.text }) : null));
+          rich('p', 'ds-ev-title', it.title), it.text ? rich('p', 'ds-ev-text', it.text) : null));
       li.style.setProperty('--lane', it.lane + 2);
       return li;
     });
@@ -349,9 +389,9 @@
         h('div', { class: 'ds-am-card' },
           h('p', { class: 'ds-am-type' }, ty.mark ? h('span', { class: 'ds-am-mark', 'aria-hidden': 'true', text: ty.mark }) : null, ty.mark ? ' ' : null,
             ty.label || kind, ty.relation ? h('span', { class: 'ds-am-rel', text: ' · ' + ty.relation }) : null),
-          h('p', { class: 'ds-am-text', text: n.text }),
-          n.note ? h('p', { class: 'ds-am-note', text: n.note }) : null,
-          n.source ? h('p', { class: 'ds-am-source', text: n.source }) : null),
+          rich('p', 'ds-am-text', n.text),
+          n.note ? rich('p', 'ds-am-note', n.note) : null,
+          n.source ? rich('p', 'ds-am-source', n.source) : null),
         kids.length ? h('details', { open: '' }, h('summary', { text: t(kids.length === 1 ? 'branchOne' : 'branchMany', { n: kids.length }) }), h('ul', null, kids.map(node))) : null);
     };
     return h('div', { class: 'ds-render' }, h('ul', { class: 'ds-am-tree', 'aria-label': spec.label || t('argmapLabel') }, roots.map(node)));
@@ -374,10 +414,11 @@
     host.setAttribute('aria-label', (caption && caption.textContent.trim()) || t('tableLabel'));
   }
 
-  Study.discussion = { countWords, formatResponses, parseDate, formatDate, dateValue, yearsBetween, timelineLayout, responseKey, responses };
+  Study.discussion = { countWords, formatResponses, parseDate, formatDate, dateValue, yearsBetween, timelineLayout, inlineParts, responseKey, responses };
   Study.define('discussion', {
     init() {
       // collapsed branches must be on paper too
+      window.addEventListener('resize', () => document.querySelectorAll('.ds-margin').forEach(fitMargin));
       window.addEventListener('beforeprint', () => document.querySelectorAll('.ds-argmap details').forEach((d) => { d.open = true; }));
     },
     enhance(root) {

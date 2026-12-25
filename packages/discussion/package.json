@@ -3,7 +3,7 @@
   "title": "Reading and discussion",
   "description": "Discussion prompts with private saved responses, close-reading passages with numbered lines and notes, timelines, argument maps, positions tables, citations, footnotes and a bibliography.",
   "category": "content",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requires": [],
   "css": [
     "discussion.css"
@@ -333,6 +333,11 @@
       "description": "Year of a work without one.",
       "private": true
     },
+    "undatedSort": {
+      "default": "first",
+      "description": "Where works without a year come among one author's works: \"first\" or \"last\".",
+      "private": true
+    },
     "showUrls": {
       "default": true,
       "description": "Print an entry's http(s) url after it.",
@@ -351,6 +356,11 @@
     "bibliographyLink": {
       "default": "All references",
       "description": "Link under each page's list to that page; empty = none.",
+      "private": true
+    },
+    "bibliographyAll": {
+      "default": false,
+      "description": "List every work in the reference file on the bibliography page, not only those this build cites.",
       "private": true
     },
     "citedOnLabel": {
@@ -380,7 +390,8 @@
             "chapter": "<<{authors}. >>“{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}>><<, {year}>>.",
             "web": "<<{authors}. >>“{title}.”<< *{container}*>><<, {year}>>.",
             "other": "<<{authors}. >>*{title}*.<< *{container}*>><< {publisher}>><<, {year}>>."
-          }
+          },
+          "locFormat": "{loc}"
         },
         "author-year": {
           "numbered": false,
@@ -388,17 +399,18 @@
           "open": "(",
           "close": ")",
           "sep": "; ",
-          "item": "{authors} {year}<<, {loc}>>",
-          "narrative": "{authors} ({year}<<, {loc}>>)",
+          "item": "{authors}<< {year}>><<, {loc}>>",
+          "narrative": "{authors}<< ({yearloc})>>",
           "pageFormat": "p. {page}",
           "pagesFormat": "pp. {page}",
           "entries": {
-            "book": "<<{authors}. >>{year}. *{title}*.<< {edition} ed.>><< {place}:>><< {publisher}.>>",
-            "article": "<<{authors}. >>{year}. “{title}.”<< *{container}*>><< {volume}>><<({issue})>><<, pp. {pages}>>.",
-            "chapter": "<<{authors}. >>{year}. “{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}.>>",
-            "web": "<<{authors}. >>{year}. “{title}.”<< *{container}*>>.",
-            "other": "<<{authors}. >>{year}. *{title}*.<< *{container}*>><< {publisher}>>."
-          }
+            "book": "<<{authors}. >><<{year}. >>*{title}*.<< {edition} ed.>><< {place}:>><< {publisher}.>>",
+            "article": "<<{authors}. >><<{year}. >>“{title}.”<< *{container}*>><< {volume}>><<({issue})>><<, pp. {pages}>>.",
+            "chapter": "<<{authors}. >><<{year}. >>“{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}.>>",
+            "web": "<<{authors}. >><<{year}. >>“{title}.”<< *{container}*>>.",
+            "other": "<<{authors}. >><<{year}. >>*{title}*.<< *{container}*>><< {publisher}>>."
+          },
+          "locFormat": "{loc}"
         },
         "author-page": {
           "numbered": false,
@@ -416,10 +428,11 @@
             "chapter": "<<{authors}. >>“{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}>><<, {year}>>.",
             "web": "<<{authors}. >>“{title}.”<< *{container}*>><<, {year}>>.",
             "other": "<<{authors}. >>*{title}*.<< *{container}*>><< {publisher}>><<, {year}>>."
-          }
+          },
+          "locFormat": "{loc}"
         }
       },
-      "description": "Citation styles. Override single templates, e.g. {\"numbered\": {\"entries\": {\"book\": \"…\"}}}. {field} is replaced, <<…>> is dropped when a field inside is empty, *…* is italic.",
+      "description": "Citation styles. Override single templates, e.g. {\"numbered\": {\"entries\": {\"book\": \"…\"}}}. {field} is replaced, <<…>> is dropped when a field inside is empty, *…* is italic. Fields of item and narrative: {n} {authors} {year} {loc} {yearloc}; locFormat wraps data-loc.",
       "private": true
     }
   }
