@@ -107,6 +107,15 @@ page fields.
 }
 ```
 
+## Theme tokens
+
+The names `theme.tokens` can set, all listed with their values at the top of `core/core.css`:
+`--paper` (page background), `--surface` (cards), `--ink`, `--muted`, `--rule` (hairlines), `--term` / `--term-soft`
+(accent and its tint), `--mark` / `--mark-ink`, `--ok` / `--ok-soft`, `--bad` / `--bad-soft`, `--warn-soft` /
+`--warn-edge` / `--warn-ink`, `--radius`, `--radius-sm`, `--content-width`, `--page-width`, `--rail-width`,
+`--section-gap`, the type scale `--step--1` … `--step-3` and the fonts `--f-display`, `--f-body`, `--f-math`, `--f-mono`.
+Packages add their own (see each README). A name that no stylesheet uses is reported as a warning.
+
 ## Template fields
 
 Strings such as `titleFormat`, `eyebrow`, `pageFooter`, `nav.*Long` and kind `file`/`source` accept:

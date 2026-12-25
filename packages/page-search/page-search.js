@@ -4,8 +4,21 @@
   'use strict';
   const O = Study.options('page-search');
   const fill = (s, vals) => String(s || '').replace(/\{(\w+)\}/g, (m, k) => (k in vals ? vals[k] : m));
-  // one output character per input character, so a position in the result is a position in the original
-  const fold = (s) => [...String(s)].map((c) => { const f = c.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return f.length === c.length ? f : c; }).join('');
+  /** Lower case without accents or vowel points → { text, at }: at[i] is where character i stood in the original. */
+  function folded(s) {
+    let text = '';
+    const at = [];
+    let pos = 0;
+    for (const c of String(s)) {
+      const f = c.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+      for (let k = 0; k < f.length; k++) at.push(pos);
+      text += f;
+      pos += c.length;
+    }
+    at.push(pos);
+    return { text, at };
+  }
+  const fold = (s) => folded(s).text;
   const prepared = new WeakMap();
 
   /** Sections holding every word of the query, best first: [{page, id, title, text, at, length}]. */
@@ -15,13 +28,13 @@
     const phrase = words.join(' ');
     const hits = [];
     pages.forEach((page) => {
-      if (!prepared.has(page)) prepared.set(page, page.sections.map((s) => [fold(s[1]), fold(s[2])]));
-      prepared.get(page).forEach(([title, text], i) => {
+      if (!prepared.has(page)) prepared.set(page, page.sections.map((s) => [fold(s[1]), folded(s[2])]));
+      prepared.get(page).forEach(([title, { text, at }], i) => {
         if (!words.every((w) => title.includes(w) || text.includes(w))) return;
         const whole = text.indexOf(phrase);
         const word = whole >= 0 ? phrase : words.find((w) => text.includes(w));
         const score = (words.every((w) => title.includes(w)) ? 2 : 0) + (whole >= 0 ? 1 : 0);
-        hits.push({ page, id: page.sections[i][0], title: page.sections[i][1], text: page.sections[i][2], at: word ? text.indexOf(word) : -1, length: word ? word.length : 0, score });
+        hits.push({ page, id: page.sections[i][0], title: page.sections[i][1], text: page.sections[i][2], at: word ? at[text.indexOf(word)] : -1, length: word ? at[text.indexOf(word) + word.length] - at[text.indexOf(word)] : 0, score });
       });
     });
     return hits.sort((a, b) => b.score - a.score);   // stable: reading order within a score

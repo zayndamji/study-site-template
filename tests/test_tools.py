@@ -115,6 +115,13 @@ class Build(SiteCase):
         (d / 'content/units/01.html').write_text('<section class="note" id="a"><h2><span class="n">01</span> The <code>free</code> list</h2></section>', encoding='utf-8')
         self.assertIn('</span> <span class="h-title">The <code>free</code> list</span></h2>', self.build(d).outputs['lecture-01.html'])
 
+    def test_maths_delimiters_in_a_heading_stay_together(self):
+        for title in ('The $z$ interval', 'The \\(z\\) interval'):
+            d = self.site()
+            (d / 'content/units/01.html').write_text(f'<section class="note" id="a"><h2>{title}</h2></section>', encoding='utf-8')
+            self.assertIn(f'<h2><span class="h-title">{title}</span></h2>', self.build(d).outputs['lecture-01.html'])
+            shutil.rmtree(d)
+
     def test_noun_with_a_space(self):
         self.assertIn('case-study-01.html', self.build(self.site(noun='Case Study')).outputs)
 

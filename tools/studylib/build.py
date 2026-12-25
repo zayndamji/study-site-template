@@ -349,6 +349,11 @@ def bundle(ctx: Ctx):
     for f in extra_js:
         js.append(f'/* site: {f} */\n' + (ctx.site_dir / f).read_text(encoding='utf-8'))
     css_s, js_s = '\n'.join(css), '\n'.join(js)
+    for mode in (cfg['theme'].get('tokens') or {}).values():
+        for name in mode or {}:
+            name = name if name.startswith('--') else '--' + name
+            if f'var({name}' not in css_s and f'var({name}' not in js_s:
+                ctx.warn(f'theme token "{name}" is not used by any stylesheet (names: docs/configuration.md, Theme tokens)')
     if cfg['build'].get('cacheBust', True):
         ctx.asset_version = hashlib.sha256((css_s + js_s).encode()).hexdigest()[:10]
     ctx.extra_assets['assets/study.css'] = css_s.encode()
@@ -363,10 +368,11 @@ _H2 = re.compile(r'(<h2\b[^>]*>\s*(?:<span class="n">[^<]*</span>\s*)?)(.*?)(\s*
 
 def wrap_headings(html):
     """Section headings are flex rows (number, title). A title with markup of its own (<code>, <em>, a
-    formula) would become several columns, so it goes into one box."""
+    formula) would become several columns, so it goes into one box. So does one with maths delimiters,
+    which a package turns into markup later."""
     def fix(m):
         title = m.group(2)
-        return m.group(0) if '<' not in title or title.startswith('<span class="h-title">') else \
+        return m.group(0) if not re.search(r'[<$]|\\[(\[]', title) or title.startswith('<span class="h-title">') else \
             f'{m.group(1)}<span class="h-title">{title}</span>{m.group(3)}'
     return _H2.sub(fix, html)
 

@@ -23,6 +23,11 @@ test('accents and case are ignored, the excerpt keeps them', () => {
   const [hit] = search(pages, 'MALAGA');
   assert.equal(snippet(hit, 40)[1], 'Málaga');
 });
+test('vowel points and ligatures: the excerpt marks the right characters', () => {
+  const p = [{ href: 'c.html', title: 'C', sections: [['s', 'T', 'قال إنه يُسمَع هنا. An efﬁcient day.']] }];
+  assert.equal(snippet(search(p, 'يسمع')[0], 60)[1], 'يُسمَع');
+  assert.equal(snippet(search(p, 'efficient')[0], 60)[1], 'efﬁcient');
+});
 test('a hit in the heading only has no marked word', () => {
   const [hit] = search(pages, 'harbours');
   assert.deepEqual(Array.from(snippet(hit, 10)), ['Ships wait…', '', '']);

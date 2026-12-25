@@ -376,7 +376,7 @@
     const buttons = [...document.querySelectorAll('.group-filters [data-filter]')];
     const status = document.getElementById('search-status');
     const empty = document.getElementById('empty-state');
-    const normalize = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    const normalize = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');   // accents, vowel points, …
     let filter = 'all';
     // "3", "lecture 3" and "lec 3" ask for a page by number; "x86" or "rfc 9110" do not, because no page
     // of that number has a noun starting that way. Those are searched as text.
