@@ -1,0 +1,106 @@
+<section class="note" id="header-byte">
+  <h2><span class="n">01</span>Bit fields</h2>
+  <p>A message header often packs several small numbers into one byte. Toggle bits, or type a value in any box.</p>
+  <div class="widget br-bits">
+    <div class="lbl">Try it · A packet's first byte</div>
+    <script type="application/json">
+    {"width": 8, "value": "0x4A", "chars": true,
+     "fields": [
+       {"name": "version", "from": 7, "to": 6, "enum": {"0": "draft", "1": "version 1", "2": "version 2"}},
+       {"name": "urgent", "from": 5, "to": 5, "enum": {"0": "no", "1": "yes"}},
+       {"name": "more", "from": 4, "to": 4, "meaning": "more packets follow when 1"},
+       {"name": "type", "from": 3, "to": 0, "enum": {"0": "hello", "10": "data", "15": "close"}}],
+     "presets": [{"label": "Greeting", "value": "0x40"}, {"label": "Urgent close", "value": "0x6F"}]}
+    </script>
+  </div>
+  <p>File permissions are nine bits, read in groups of three.</p>
+  <div class="widget br-bits">
+    <div class="lbl">Try it · Permissions</div>
+    <script type="application/json">
+    {"width": 9, "value": "0o644",
+     "fields": [
+       {"name": "owner", "from": 8, "to": 6, "enum": {"4": "read", "6": "read, write", "7": "read, write, run"}},
+       {"name": "group", "from": 5, "to": 3, "enum": {"0": "nothing", "4": "read", "5": "read, run"}},
+       {"name": "others", "from": 2, "to": 0, "enum": {"0": "nothing", "4": "read", "5": "read, run"}}]}
+    </script>
+  </div>
+  <p>A colour is three bytes, one per channel.</p>
+  <div class="widget br-bits">
+    <div class="lbl">Try it · Colour</div>
+    <script type="application/json">
+    {"width": 24, "value": "0x2348C9",
+     "fields": [{"name": "red", "from": 23, "to": 16}, {"name": "green", "from": 15, "to": 8}, {"name": "blue", "from": 7, "to": 0}]}
+    </script>
+  </div>
+</section>
+
+<section class="note" id="floats">
+  <h2><span class="n">02</span>Floating-point numbers</h2>
+  <p>Type a decimal and see what is really stored.</p>
+  <div class="widget br-float">
+    <div class="lbl">Try it · A measured length</div>
+    <script type="application/json">
+    {"format": "binary32", "value": "0.1",
+     "formats": ["binary16", "bfloat16", "binary32", "binary64", {"name": "tiny8", "e": 4, "f": 3}],
+     "presets": [{"label": "One tenth", "value": "0.1"}, {"label": "Smallest subnormal", "bits": "0x00000001"},
+                 {"label": "Negative zero", "value": "-0"}, {"label": "Too large", "value": "1e39"}]}
+    </script>
+  </div>
+</section>
+
+<section class="note" id="counters">
+  <h2><span class="n">03</span>Arithmetic on a fixed width</h2>
+  <p>A pulse counter in a rain gauge has only so many bits, so it wraps around.</p>
+  <div class="widget br-arith">
+    <div class="lbl">Try it · Counter sums</div>
+    <script type="application/json">
+    {"width": 8, "widths": [4, 16, 32, 64], "op": "add", "a": 200, "b": 100,
+     "presets": [{"label": "Wrap around", "op": "add", "a": 255, "b": 1},
+                 {"label": "Signed overflow", "op": "add", "a": 127, "b": 1},
+                 {"label": "Elapsed count", "op": "sub", "a": 5, "b": 9},
+                 {"label": "Keep the low half", "op": "and", "a": "0xB7", "b": "0x0F"},
+                 {"label": "Halve a negative", "op": "sar", "a": -40, "count": 1}]}
+    </script>
+  </div>
+</section>
+
+<section class="note" id="records">
+  <h2><span class="n">04</span>Bytes in memory</h2>
+  <p>A weather log stores a tag, a count and a temperature. Choose a byte, then choose how to read from it.</p>
+  <div class="widget br-bytes">
+    <div class="lbl">Try it · One log record</div>
+    <script type="application/json">
+    {"base": "0x2000", "data": "57 58 4c 47 03 00 00 00 00 00 bc 41 d8 ff 7f 80",
+     "order": "little", "select": {"start": 8, "type": "float32"},
+     "highlights": [{"from": 0, "to": 3, "label": "tag"}, {"from": 4, "to": 7, "label": "count"},
+                    {"from": 8, "to": 11, "label": "temperature"}, {"from": 12, "to": 13, "label": "offset"}],
+     "presets": [{"label": "Count", "select": {"start": 4, "type": "uint32"}},
+                 {"label": "Offset", "select": {"start": 12, "type": "int16"}},
+                 {"label": "Count, big-endian", "select": {"start": 4, "type": "uint32"}, "order": "big"}]}
+    </script>
+  </div>
+</section>
+
+<section class="note" id="trace">
+  <h2><span class="n">05</span>Step through a listing</h2>
+  <p>A made-up greenhouse controller reads its status register, tests the fan bit and records the result.</p>
+  <div class="widget br-regs">
+    <div class="lbl">Step by step · Turn on the fan</div>
+    <script type="application/json">
+    {"code": ["load   status, [0x40]", "copy   work, status", "and    work, 0x04", "jump_if_zero done", "or     status, 0x80", "store  [0x41], status.low", "done:  halt"],
+     "registers": [
+       {"name": "status", "width": 16, "views": [{"name": "status.low", "bits": 8}, {"name": "status.high", "from": 8, "to": 15}]},
+       {"name": "work", "width": 16}],
+     "memory": [{"addr": "0x40", "value": "0x05"}, {"addr": "0x41", "value": 0}],
+     "flags": [{"name": "Z", "value": 0}],
+     "steps": [
+       {"line": 1, "note": "The sensor's status byte is loaded.", "set": {"status": "0x0005"}},
+       {"line": 2, "note": "A working copy is made.", "set": {"work": "0x0005"}},
+       {"line": 3, "note": "Only the fan bit survives the mask. It is set, so the result is not zero.", "set": {"work": "0x0004"}},
+       {"line": 4, "note": "The zero flag is clear, so execution carries straight on."},
+       {"line": 5, "note": "Bit 7 asks the fan to start.", "set": {"status.low": "0x85"}},
+       {"line": 6, "note": "The low byte is written back.", "mem": {"0x41": "0x85"}},
+       {"line": 7, "note": "The program stops."}]}
+    </script>
+  </div>
+</section>

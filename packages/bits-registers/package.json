@@ -1,0 +1,522 @@
+{
+  "name": "bits-registers",
+  "title": "Bits, bytes and registers",
+  "description": "Interactive views of low-level data: toggleable bit fields, floating-point formats, column-wise bit arithmetic with flags, memory bytes in either byte order and a register-by-register code stepper.",
+  "category": "widgets",
+  "version": "1.0.0",
+  "requires": [
+    "code-blocks"
+  ],
+  "css": [
+    "bits-registers.css"
+  ],
+  "js": [
+    "bits-registers.js"
+  ],
+  "build": "build.py",
+  "options": {
+    "bitsPerRow": {
+      "default": 16,
+      "description": "Bits drawn per row in bit strips and column sums on wide screens."
+    },
+    "narrowBitsPerRow": {
+      "default": 8,
+      "description": "Bits per row on narrow screens."
+    },
+    "bytesPerRow": {
+      "default": 8,
+      "description": "Bytes per row in a memory view whose spec has no \"perRow\"."
+    },
+    "narrowBytesPerRow": {
+      "default": 4,
+      "description": "Bytes per row on narrow screens, when the spec has no \"perRow\"."
+    },
+    "order": {
+      "default": "little",
+      "description": "Byte order a memory view starts with when its spec has no \"order\": \"little\" or \"big\"."
+    },
+    "carryOnSubtract": {
+      "default": "borrow",
+      "description": "What the carry flag means after a subtraction: \"borrow\" (set when a borrow was needed) or \"carry\" (the opposite). A spec's \"carryOnSubtract\" overrides it."
+    },
+    "nonPrintable": {
+      "default": "·",
+      "description": "Shown for a byte that has no printable character."
+    },
+    "presetsLabel": {
+      "default": "Examples",
+      "description": "Label before a row of preset buttons."
+    },
+    "specError": {
+      "default": "This widget's description is not valid, so it cannot be shown.",
+      "description": "Shown in place of a widget whose spec cannot be read."
+    },
+    "errNumber": {
+      "default": "Not a number in a recognised form.",
+      "description": "Error for unreadable input."
+    },
+    "errRange": {
+      "default": "Does not fit in {width} bits.",
+      "description": "Error for a value too large or small; {width} is replaced."
+    },
+    "errChars": {
+      "default": "Only up to {count} characters with codes 0–255 fit.",
+      "description": "Error for character input; {count} is replaced."
+    },
+    "errShift": {
+      "default": "The shift count must be from 0 to {width}.",
+      "description": "Error for a shift count; {width} is replaced."
+    },
+    "errExponent": {
+      "default": "The exponent is too large to work with.",
+      "description": "Error for a typed decimal with an enormous exponent."
+    },
+    "bitLabel": {
+      "default": "bit {index}: {value}",
+      "description": "Accessible name of a bit button."
+    },
+    "bitsGroupLabel": {
+      "default": "{width} bits, most significant first; arrow keys move, Space toggles",
+      "description": "Accessible name of a bit strip."
+    },
+    "hexLabel": {
+      "default": "Hex",
+      "description": "Label of the hexadecimal field."
+    },
+    "binLabel": {
+      "default": "Binary",
+      "description": "Label of the binary field."
+    },
+    "unsignedLabel": {
+      "default": "Unsigned",
+      "description": "Label of the unsigned field and display mode."
+    },
+    "signedLabel": {
+      "default": "Signed",
+      "description": "Label of the two's-complement field and display mode."
+    },
+    "charLabel": {
+      "default": "Characters",
+      "description": "Label of the character field."
+    },
+    "hexShort": {
+      "default": "Hex",
+      "description": "Name of the hexadecimal display mode."
+    },
+    "fieldsCaption": {
+      "default": "Fields",
+      "description": "Caption of the field table."
+    },
+    "fieldHead": {
+      "default": "Field",
+      "description": "Field table heading."
+    },
+    "rangeHead": {
+      "default": "Bits",
+      "description": "Field table heading."
+    },
+    "valueHead": {
+      "default": "Value",
+      "description": "Heading of value columns."
+    },
+    "meaningHead": {
+      "default": "Meaning",
+      "description": "Field table heading."
+    },
+    "statusBits": {
+      "default": "Hex {hex}, unsigned {unsigned}, signed {signed}.",
+      "description": "Announced after a value changes."
+    },
+    "formatLabel": {
+      "default": "Format",
+      "description": "Label of the float format chooser."
+    },
+    "formatOption": {
+      "default": "{name} ({e} exponent, {f} fraction bits)",
+      "description": "Text of a float format choice."
+    },
+    "customName": {
+      "default": "custom",
+      "description": "Name of a format given by widths."
+    },
+    "decimalLabel": {
+      "default": "Decimal value",
+      "description": "Label of the decimal input."
+    },
+    "signField": {
+      "default": "sign",
+      "description": "Name of the sign field."
+    },
+    "exponentField": {
+      "default": "exponent",
+      "description": "Name of the exponent field."
+    },
+    "fractionField": {
+      "default": "fraction",
+      "description": "Name of the fraction field."
+    },
+    "classLabel": {
+      "default": "Class",
+      "description": "Readout label."
+    },
+    "classZero": {
+      "default": "zero",
+      "description": "Classification."
+    },
+    "classSubnormal": {
+      "default": "subnormal",
+      "description": "Classification."
+    },
+    "classNormal": {
+      "default": "normal",
+      "description": "Classification."
+    },
+    "classInf": {
+      "default": "infinity",
+      "description": "Classification."
+    },
+    "classQuiet": {
+      "default": "NaN (quiet)",
+      "description": "Classification of a NaN whose top fraction bit is 1."
+    },
+    "classSignalling": {
+      "default": "NaN (signalling)",
+      "description": "Classification of a NaN whose top fraction bit is 0."
+    },
+    "exponentLabel": {
+      "default": "Exponent",
+      "description": "Readout label."
+    },
+    "exponentText": {
+      "default": "field {field}, meaning 2{power}",
+      "description": "Exponent readout for finite values; {power} is written as a superscript."
+    },
+    "exponentSpecial": {
+      "default": "field {field} (reserved for infinity and NaN)",
+      "description": "Exponent readout for infinity and NaN."
+    },
+    "significandLabel": {
+      "default": "Significand",
+      "description": "Readout label."
+    },
+    "exactLabel": {
+      "default": "Exact value",
+      "description": "Readout label."
+    },
+    "spacingLabel": {
+      "default": "Gap to next",
+      "description": "Readout label: distance to the next value of larger magnitude."
+    },
+    "typedLabel": {
+      "default": "You typed",
+      "description": "Readout label."
+    },
+    "errorLabel": {
+      "default": "Rounding error",
+      "description": "Readout label: stored value minus typed value."
+    },
+    "errorNone": {
+      "default": "none: stored exactly",
+      "description": "Rounding error when there is none."
+    },
+    "errorText": {
+      "default": "{error} (relative {relative})",
+      "description": "Rounding error text."
+    },
+    "errorOverflow": {
+      "default": "out of range: rounded to infinity",
+      "description": "Rounding error when the typed value overflows."
+    },
+    "prevValue": {
+      "default": "Previous value",
+      "description": "Button: the next representable value downwards."
+    },
+    "nextValue": {
+      "default": "Next value",
+      "description": "Button: the next representable value upwards."
+    },
+    "statusFloat": {
+      "default": "{class}: {value}",
+      "description": "Announced after a float changes."
+    },
+    "longExact": {
+      "default": "All digits of the exact value",
+      "description": "Accessible name of the scrolling box of digits."
+    },
+    "opLabel": {
+      "default": "Operation",
+      "description": "Label of the operation chooser."
+    },
+    "widthLabel": {
+      "default": "Width",
+      "description": "Label of the width chooser."
+    },
+    "widthOption": {
+      "default": "{width} bits",
+      "description": "Text of a width choice."
+    },
+    "aLabel": {
+      "default": "A",
+      "description": "Name of the first operand."
+    },
+    "bLabel": {
+      "default": "B",
+      "description": "Name of the second operand."
+    },
+    "countLabel": {
+      "default": "Shift by",
+      "description": "Label of the shift count."
+    },
+    "resultLabel": {
+      "default": "Result",
+      "description": "Name of the result row."
+    },
+    "carryRow": {
+      "default": "carry in",
+      "description": "Name of the carry row of an addition."
+    },
+    "borrowRow": {
+      "default": "borrow in",
+      "description": "Name of the borrow row of a subtraction."
+    },
+    "columnHead": {
+      "default": "bit",
+      "description": "Name of the bit number row."
+    },
+    "sumCaption": {
+      "default": "Column by column, most significant bit on the left",
+      "description": "Caption of the column table."
+    },
+    "opNames": {
+      "default": {
+        "and": "A AND B",
+        "or": "A OR B",
+        "xor": "A XOR B",
+        "not": "NOT A",
+        "shl": "A shifted left",
+        "shr": "A shifted right (logical)",
+        "sar": "A shifted right (arithmetic)",
+        "add": "A + B",
+        "sub": "A − B"
+      },
+      "description": "Names of the operations."
+    },
+    "carryFlag": {
+      "default": "carry",
+      "description": "Name of the carry flag."
+    },
+    "overflowFlag": {
+      "default": "overflow",
+      "description": "Name of the signed overflow flag."
+    },
+    "zeroFlag": {
+      "default": "zero",
+      "description": "Name of the zero flag."
+    },
+    "negativeFlag": {
+      "default": "negative",
+      "description": "Name of the negative flag."
+    },
+    "flagsLabel": {
+      "default": "Flags",
+      "description": "Label before the flags."
+    },
+    "flagText": {
+      "default": "{name} = {value}",
+      "description": "One flag."
+    },
+    "statusArith": {
+      "default": "Result {hex}, unsigned {unsigned}, signed {signed}. {flags}",
+      "description": "Announced after a result changes."
+    },
+    "stepColumns": {
+      "default": "Work column by column",
+      "description": "Button that starts revealing the result one column at a time."
+    },
+    "nextColumn": {
+      "default": "Next column",
+      "description": "Button."
+    },
+    "allColumns": {
+      "default": "Show all",
+      "description": "Button."
+    },
+    "columnAdd": {
+      "default": "Bit {bit}: {a} + {b} + carry {carry} = {total}, so write {result} and carry {next}.",
+      "description": "Explanation of an addition column."
+    },
+    "columnSub": {
+      "default": "Bit {bit}: {a} − {b} − borrow {carry}, so write {result} and borrow {next}.",
+      "description": "Explanation of a subtraction column."
+    },
+    "columnLogic": {
+      "default": "Bit {bit}: {a} {op} {b} gives {result}.",
+      "description": "Explanation of an AND, OR or XOR column."
+    },
+    "columnNot": {
+      "default": "Bit {bit}: {a} flips to {result}.",
+      "description": "Explanation of a NOT column."
+    },
+    "columnShift": {
+      "default": "Bit {bit} of the result comes from bit {source} of A: {result}.",
+      "description": "Explanation of a shifted column."
+    },
+    "columnFill": {
+      "default": "Bit {bit} of the result is filled with {result}.",
+      "description": "Explanation of a column filled in by a shift."
+    },
+    "opWords": {
+      "default": {
+        "and": "AND",
+        "or": "OR",
+        "xor": "XOR"
+      },
+      "description": "Words used inside column explanations."
+    },
+    "addressHead": {
+      "default": "Address",
+      "description": "Memory table heading."
+    },
+    "bytesHead": {
+      "default": "Bytes",
+      "description": "Memory table heading."
+    },
+    "textHead": {
+      "default": "Text",
+      "description": "Memory table heading."
+    },
+    "memoryLabel": {
+      "default": "Memory bytes; arrow keys move, Enter or Space chooses where to start reading",
+      "description": "Accessible name of the byte grid."
+    },
+    "byteLabel": {
+      "default": "address {address}: {hex}{notes}",
+      "description": "Accessible name of a byte."
+    },
+    "byteSelected": {
+      "default": ", selected",
+      "description": "Added to a selected byte's name."
+    },
+    "highlightText": {
+      "default": "{index}. {label} ({from} to {to})",
+      "description": "Legend entry of a highlighted range."
+    },
+    "typeLabel": {
+      "default": "Read as",
+      "description": "Label of the type chooser."
+    },
+    "orderLabel": {
+      "default": "Byte order",
+      "description": "Label of the byte order chooser."
+    },
+    "littleLabel": {
+      "default": "little-endian",
+      "description": "Byte order choice."
+    },
+    "bigLabel": {
+      "default": "big-endian",
+      "description": "Byte order choice."
+    },
+    "typeNames": {
+      "default": {
+        "uint8": "uint8",
+        "int8": "int8",
+        "uint16": "uint16",
+        "int16": "int16",
+        "uint32": "uint32",
+        "int32": "int32",
+        "uint64": "uint64",
+        "int64": "int64",
+        "float16": "binary16",
+        "bfloat16": "bfloat16",
+        "float32": "binary32",
+        "float64": "binary64"
+      },
+      "description": "Names of the types bytes can be read as."
+    },
+    "readingText": {
+      "default": "Bytes from {address}, most significant first: {bytes}",
+      "description": "Which bytes are being read, in significance order."
+    },
+    "readingResult": {
+      "default": "{type} = {value} (bits {hex})",
+      "description": "The value read."
+    },
+    "readingShort": {
+      "default": "Not enough bytes after {address} for {type}.",
+      "description": "Shown when the chosen type runs past the end."
+    },
+    "registerHead": {
+      "default": "Register",
+      "description": "Register table heading."
+    },
+    "registersCaption": {
+      "default": "Registers",
+      "description": "Register table caption."
+    },
+    "memoryCaption": {
+      "default": "Memory",
+      "description": "Caption of a stepper's memory table."
+    },
+    "flagsCaption": {
+      "default": "Flags",
+      "description": "Caption of a stepper's flag table."
+    },
+    "listingLabel": {
+      "default": "Code listing",
+      "description": "Accessible name of the listing."
+    },
+    "displayLabel": {
+      "default": "Show values as",
+      "description": "Label of the value display chooser."
+    },
+    "backLabel": {
+      "default": "Back",
+      "description": "Stepper button."
+    },
+    "nextLabel": {
+      "default": "Next step",
+      "description": "Stepper button."
+    },
+    "resetLabel": {
+      "default": "Start again",
+      "description": "Stepper button."
+    },
+    "stepText": {
+      "default": "Step {n} of {total}",
+      "description": "Stepper position."
+    },
+    "startNote": {
+      "default": "Starting state. Nothing has run yet.",
+      "description": "Note shown before the first step."
+    },
+    "changedMark": {
+      "default": "changed",
+      "description": "Word marking a value the step changed."
+    },
+    "wasText": {
+      "default": "was {value}",
+      "description": "Previous value of something that changed."
+    },
+    "unsetText": {
+      "default": "not set",
+      "description": "Previous value of a memory cell that had none."
+    },
+    "nothingChanged": {
+      "default": "Nothing changed.",
+      "description": "Announced for a step that changes no values."
+    },
+    "changeText": {
+      "default": "{name} is now {value}",
+      "description": "One announced change."
+    },
+    "flagHead": {
+      "default": "Flag",
+      "description": "Heading of the flag name column."
+    },
+    "printSteps": {
+      "default": "All steps",
+      "description": "Heading of the step list added to printed pages."
+    }
+  }
+}
