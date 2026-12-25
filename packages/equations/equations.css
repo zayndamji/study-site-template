@@ -28,6 +28,9 @@ h1 math, h2 math, h3 math { font-size: 1em; }
 math mtd.tx-l { text-align: left; text-align: -webkit-left; }
 math mtd.tx-r { text-align: right; text-align: -webkit-right; }
 math mtd.tx-c { text-align: center; text-align: -webkit-center; }
+/* the prefixed values also move block children, so they must not reach the boxes inside a cell: in WebKit
+   they would pull scripts and brackets away from their base */
+math mtd > * { text-align: left; }
 math mtd { padding: 0.25em 0.4em; }
 math .tx-align mtd { padding: 0.3em 0; }
 math .tx-align mtd.tx-gap { padding-left: 2em; }
