@@ -158,3 +158,46 @@ test('multi, order, match, words', () => {
   assert.equal(A.countWords("  Don't stop — 2 words?  "), 4);
   assert.equal(A.countWords(''), 0);
 });
+
+test('a prefix on the number with the unit apart', () => {
+  const ohm = { answer: '1005', units: ['Ω', 'ohm', 'ohms'], si: true };
+  for (const s of ['1.005k ohm', '1.005k Ω', '1.005 kΩ', '1.005kohm', '1.005k ohms']) assert.equal(A.checkNumeric(s, ohm).code, 'right', s);
+  assert.equal(A.checkNumeric('100n F', { answer: '100 nF', units: ['F'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('5m m', { answer: '0.005', units: ['m'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('2m T', { answer: '0.002', units: ['T'], si: true }).code, 'right');
+  // units that start with a prefix letter keep their own meaning
+  assert.equal(A.checkNumeric('5 min', { answer: '5', units: ['min'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('5 mol', { answer: '5', units: ['mol'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('5 Pa', { answer: '5', units: ['Pa'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('5m in', { answer: '0.005', units: ['in', 'min'], si: true }).code, 'right');
+  // a prefix standing apart from the number is not one
+  assert.notEqual(A.checkNumeric('5 m s', { answer: '0.005', units: ['s'], si: true }).code, 'right');
+  assert.equal(A.checkNumeric('1.005k ohm', { answer: '1005', units: ['Ω', 'ohm'] }).ok, false);
+});
+
+test('whole numbers in a base', () => {
+  const code = (s, radix, answer, width) => A.checkInteger(s, { answer, radix, width }).code;
+  for (const s of ['0xff', '0XFF', 'ff', '00ff', 'F_F']) assert.equal(code(s, '16', 'FF'), 'right', s);
+  assert.equal(code('255', '16', 'FF'), 'wrong');
+  assert.equal(code('0b11111111', '16', 'FF'), 'wrong'); // hex digits, a different number
+  assert.equal(code('0o17', '16', 'F'), 'base');
+  assert.equal(code('0xF', '2', '1111'), 'base');
+  assert.equal(code('1111', '2', '0b1111'), 'right');
+  assert.equal(code('0000 1111', '2', '1111', '8'), 'right');
+  assert.equal(code('1111', '2', '1111', '8'), 'width');
+  assert.equal(code('102', '2', '1111'), 'unreadable');
+  for (const s of ['255', '0xff', '0b1111_1111', '0o377', "2'5'5"]) assert.equal(code(s, 'any', '255'), 'right', s);
+  assert.equal(code('-0x10', 'any', '-16'), 'right');
+  assert.equal(code('0xFFFFFFFFFFFFFFFF', 'any', '18446744073709551615'), 'right');
+  assert.equal(code('18446744073709551614', 'any', '18446744073709551615'), 'wrong');
+  assert.equal(code('1.5', '10', '2'), 'unreadable');
+  assert.equal(code('1', '7', '1'), 'bad-spec');
+});
+
+test('repeated items in an ordering keep their own keys and count as one', () => {
+  const same = ['t:I', 't:IV', 't:V', 't:I'];
+  const items = [{ v: 'I', same: same[0] }, { v: 'IV', same: same[1] }, { v: 'V', same: same[2] }, { v: 'I', same: same[3] }];
+  const k = plain(A.orderKeys(items, ['I', 'IV', 'V', 'I']));
+  assert.deepEqual(k.keys, ['I', 'IV', 'V', 'I#2']);
+  assert.deepEqual(k.answer, ['I', 'IV', 'V', 'I#2']);
+});

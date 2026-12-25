@@ -77,3 +77,42 @@ class Checks(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RadixAndRepeats(unittest.TestCase):
+    def problems(self, question):
+        class Ctx:
+            pass
+        html = f'<div class="widget ac" data-id="x">{question}</div>'
+        return build.check(Ctx(), {'decimal': 'point'}, {'a.html': html})
+
+    def numeric(self, attrs):
+        return self.problems(f'<div class="ac-q" data-type="numeric" {attrs}><p>q</p></div>')
+
+    def test_radix(self):
+        self.assertEqual(self.numeric('data-radix="16" data-answer="0xff" data-width="2"'), [])
+        self.assertEqual(self.numeric('data-radix="any" data-answer="255"'), [])
+        self.assertTrue(self.numeric('data-radix="2" data-answer="12"'))
+        self.assertTrue(self.numeric('data-radix="3" data-answer="1"'))
+        self.assertTrue(self.numeric('data-radix="16" data-answer="ff" data-unit="m"'))
+        self.assertTrue(self.numeric('data-radix="16" data-answer="fff" data-width="2"'))
+        self.assertTrue(self.numeric('data-answer="1" data-width="2"'))
+
+    def test_attached_prefix_answer(self):
+        self.assertEqual(self.numeric('data-answer="100n F" data-unit="F" data-si="true"'), [])
+        self.assertTrue(self.numeric('data-answer="100 n F" data-unit="F" data-si="true"'))
+
+    def order(self, answer, items):
+        return self.problems(f'<div class="ac-q" data-type="order" data-answer="{answer}"><p>q</p><ol class="ac-items">{items}</ol></div>')
+
+    def test_repeated_items(self):
+        li = lambda v, t: f'<li data-v="{v}"><b>{t}</b></li>'
+        shared = li('I', 'I') + li('V', 'V') + li('IV', 'IV') + li('I', 'I')
+        self.assertEqual(self.order('I|IV|V|I', shared), [])
+        distinct = li('a', 'I') + li('c', 'V') + li('b', 'IV') + li('d', 'I')
+        self.assertEqual(self.order('a|b|c|d', distinct), [])
+        self.assertTrue(self.order('I|IV|V|V', shared))
+        self.assertTrue(self.order('a|b|c', distinct))
+        self.assertTrue(self.order('a|b|a|b', li('a', 'one') + li('a', 'two') + li('b', 'x') + li('b', 'x')))
+        # already in order, counting equal items as equal
+        self.assertTrue(self.order('d|b|c|a', li('a', 'I') + li('b', 'IV') + li('c', 'V') + li('d', 'I')))

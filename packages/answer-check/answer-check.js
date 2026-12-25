@@ -5,8 +5,8 @@
    Markup: div.widget.ac[data-id] holding .ac-q[data-type][data-q?] questions (see README.md).
    State is saved per data-id under the store key "ac:<id>", one entry per question key
    (data-q, else the question's position).
-   API: Study.answerCheck = { parseNumber, checkNumeric, normalizeText, checkText, checkMulti,
-                              checkOrder, checkMatch, countWords, mount, key }
+   API: Study.answerCheck = { parseNumber, checkNumeric, parseInteger, checkInteger, orderKeys, normalizeText,
+                              checkText, checkMulti, checkOrder, checkMatch, countWords, mount, key }
    Events: core 'quiz:answer' once a graded question is settled.
    ========================================================================== */
 (function () {
@@ -117,6 +117,57 @@
     return null;
   }
 
+  /** The factor of "k ohm" (a prefix, a space, a listed unit written whole), or null. */
+  function splitPrefix(given, units) {
+    const m = /^(\S{1,2}) (.+)$/.exec(clean(given));
+    if (!m) return null;
+    const p = normUnit(m[1]);
+    if (!Object.prototype.hasOwnProperty.call(PREFIX, p) || unitFactor(m[2], units, false) === null) return null;
+    const u = units.map(normUnit).find((x) => sameUnit(normUnit(m[2]), x));
+    const pow = /^[^\d^/·]+\^(-?\d+)/.exec(u);
+    return Math.pow(10, PREFIX[p] * (pow ? +pow[1] : 1));
+  }
+
+  // ---------- whole numbers in a base ----------
+  const PREFIX_BASE = { x: 16, b: 2, o: 8 };
+  const DIGITS = { 2: '[01]', 8: '[0-7]', 10: '[0-9]', 16: '[0-9a-f]' };
+
+  /**
+   * A whole number typed for a question in `radix` (2, 8, 10, 16 or 'any'): → { value: BigInt, digits }
+   * or { error: 'base' | 'unreadable' }. Digits may be grouped with _ ' or spaces; 0x, 0o and 0b are
+   * read for the question's own base (any of them, with 'any', where bare digits are decimal).
+   */
+  function parseInteger(text, radix) {
+    const m = /^([+-])? ?(.*)$/.exec(clean(text).replace(/\u2019/g, "'"));
+    let body = m[2].toLowerCase();
+    const found = /^0([xbo])/.exec(body);
+    let base = radix === 'any' ? 10 : +radix;
+    if (found) {
+      const named = PREFIX_BASE[found[1]];
+      if (radix === 'any' || named === base) { base = named; body = body.slice(2); }
+      else if (!(base === 16 && found[1] === 'b')) return { error: 'base' }; // "0b…" is also hex digits
+    }
+    if (!DIGITS[base]) return { error: 'unreadable' };
+    const d = DIGITS[base];
+    if (!new RegExp('^' + d + '+(?:[_\' ]' + d + '+)*$').test(body)) return { error: 'unreadable' };
+    const digits = body.replace(/[_' ]/g, '');
+    const value = BigInt({ 2: '0b', 8: '0o', 10: '', 16: '0x' }[base] + digits);
+    return { value: m[1] === '-' ? -value : value, digits: digits.length };
+  }
+
+  /**
+   * spec: { answer, radix, width? } → { code, ok } with code right | wrong | width (right value, wrong
+   * number of digits) | base | unreadable | bad-spec.
+   */
+  function checkInteger(given, spec) {
+    const exp = parseInteger(spec.answer, spec.radix);
+    if (exp.error) return { code: 'bad-spec', ok: false };
+    const got = parseInteger(given, spec.radix);
+    if (got.error) return { code: got.error, ok: false };
+    const code = got.value !== exp.value ? 'wrong' : spec.width && got.digits !== +spec.width ? 'width' : 'right';
+    return { code, ok: code === 'right' };
+  }
+
   /** "0.01" or "1%" → 0.01; null when unreadable or negative. */
   function parseTolerance(s) {
     if (s === null || s === undefined || s === '') return null;
@@ -146,7 +197,9 @@
     if (/^[,]/.test(rest)) return { error: 'number' };
     let unit = lead ? 'ok' : 'missing';
     if (rest) {
-      const f = unitFactor(rest, units, spec.si);
+      let f = unitFactor(rest, units, spec.si);
+      // "1.005k ohm": the prefix sits on the number and the unit stands apart
+      if (f === null && spec.si && s.charAt(s.length - rest.length - 1) !== ' ') f = splitPrefix(rest, units);
       if (f === null) unit = 'wrong'; else { unit = 'ok'; factor = f; }
     }
     // scale by dividing for negative powers, to stay exact
@@ -247,7 +300,47 @@
   /** Move an authored element's content into a new node (keeps listeners other packages added). */
   const adopt = (from, to) => { while (from.firstChild) to.append(from.firstChild); return to; };
   const copyOf = (el) => { const s = h('span'); el.childNodes.forEach((n) => s.append(n.cloneNode(true))); s.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); return s; };
-  const label = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+  /** An element's text for places that hold only text. A typeset formula is read from its alttext
+      (else without its TeX annotation), not from textContent, which repeats the source. */
+  function label(el) {
+    let from = el;
+    if (el.querySelector && el.querySelector('math')) {
+      from = el.cloneNode(true);
+      from.querySelectorAll('math').forEach((m) => {
+        const alt = m.getAttribute('alttext');
+        m.querySelectorAll('annotation').forEach((a) => a.remove());
+        m.replaceWith(alt === null ? m.textContent : alt);
+      });
+    }
+    return from.textContent.replace(/\s+/g, ' ').trim();
+  }
+  const hasMath = (el) => !!(el.querySelector && el.querySelector('math'));
+  /** What makes two items of an ordering question the same one: data-same, else the same text.
+      Items that show something else (a picture, a drawing) are told apart unless data-same says so. */
+  function sameAs(li, i) {
+    const same = li.getAttribute('data-same');
+    if (same !== null) return 's:' + same;
+    const text = label(li);
+    return text && !li.querySelector('img, svg, canvas, audio, video, figure, iframe') ? 't:' + text : 'i:' + i;
+  }
+  /**
+   * Keys for the items of an ordering question, in listed order, and for its answer:
+   * items [{ v, same }], answer [v] → { keys, answer } (repeated v get the keys v, v#2, …).
+   */
+  function orderKeys(items, answer) {
+    const seen = {};
+    const keys = items.map((it) => { seen[it.v] = (seen[it.v] || 0) + 1; return seen[it.v] > 1 ? it.v + '#' + seen[it.v] : it.v; });
+    const used = new Set();
+    return {
+      keys,
+      answer: answer.map((v) => {
+        const i = items.findIndex((it, j) => it.v === v && !used.has(j));
+        if (i < 0) return v;
+        used.add(i);
+        return keys[i];
+      }),
+    };
+  }
 
   // Each type builds its controls and returns:
   //   empty(), value(), set(value|null), lock(on), check(value) -> {ok, code, message}, answer() -> Node, mark(settled)
@@ -263,6 +356,7 @@
         const input = h('input', { type: 'checkbox', value: v });
         const text = adopt(li, h('span', { class: 'ac-text' }));
         const tag = h('span', { class: 'ac-tag' });
+        if (hasMath(text)) input.setAttribute('aria-label', label(text)); // a formula alone gives the box no name
         box.append(h('label', { class: 'ac-opt' }, input, h('span', null, text, tag)));
         return { v, input, text, tag };
       });
@@ -285,11 +379,16 @@
     },
 
     order(q, ctx) {
-      const answer = splitList(attr(q, 'answer', ''));
+      const listed = listItems(q, 'ac-items');
+      const info = listed.map((li, i) => ({ v: li.getAttribute('data-v') || String(i), same: sameAs(li, i) }));
+      const keyed = orderKeys(info, splitList(attr(q, 'answer', '')));
+      const answer = keyed.answer;
+      const classOf = new Map(keyed.keys.map((k, i) => [k, info[i].same]));
+      const classes = (keys) => keys.map((k) => classOf.get(k));
       const list = h('ol', { class: 'ac-order', 'aria-label': t('orderName') });
       const say = h('span', { class: 'ac-sr', 'aria-live': 'polite' });
-      const items = listItems(q, 'ac-items').map((li, i) => {
-        const v = li.getAttribute('data-v') || String(i);
+      const items = listed.map((li, i) => {
+        const v = keyed.keys[i];
         const text = adopt(li, h('span', { class: 'ac-text' }));
         const name = label(text);
         const up = button(t('upSymbol'), 'ac-move'), down = button(t('downSymbol'), 'ac-move');
@@ -326,20 +425,22 @@
           draw();
         },
         lock(on) { locked = on; draw(); },
-        check(v) { const res = checkOrder(v, answer); return { ok: res.ok, message: res.ok ? '' : t('partialOrder', res) }; },
+        check(v) { const res = checkOrder(classes(v), classes(answer)); return { ok: res.ok, message: res.ok ? '' : t('partialOrder', res) }; },
         mark() {},
         answer: () => h('ol', null, answer.map((v) => items.find((it) => it.v === v)).filter(Boolean).map((it) => h('li', null, copyOf(it.text)))),
       };
     },
 
     match(q) {
-      const choices = listItems(q, 'ac-choices').map((li, i) => ({ v: li.getAttribute('data-v') || String(i), name: label(li) }));
+      const choices = listItems(q, 'ac-choices').map((li, i) => ({ v: li.getAttribute('data-v') || String(i), name: label(li), li }));
       const box = h('div', { class: 'ac-match' });
       const rows = listItems(q, 'ac-pairs').map((li) => {
         const want = li.getAttribute('data-answer') || '';
         const id = 'ac-m' + ++uid;
         const text = adopt(li, h('span', { class: 'ac-text', id }));
-        const select = h('select', { 'aria-labelledby': id }, h('option', { value: '', text: t('choose') }), choices.map((c) => h('option', { value: c.v, text: c.name })));
+        // a formula is not a dependable name: give such a list its plain reading instead
+        const named = hasMath(text) ? { 'aria-label': label(text) } : { 'aria-labelledby': id };
+        const select = h('select', named, h('option', { value: '', text: t('choose') }), choices.map((c) => h('option', { value: c.v, text: c.name })));
         box.append(h('div', { class: 'ac-pair' }, text, select));
         return { want, text, select };
       });
@@ -353,7 +454,7 @@
         mark() {},
         answer: () => h('ul', null, rows.map((r) => {
           const c = choices.find((x) => x.v === r.want);
-          return h('li', null, copyOf(r.text), ' ' + t('matchArrow') + ' ', h('strong', { text: c ? c.name : r.want }));
+          return h('li', null, copyOf(r.text), ' ' + t('matchArrow') + ' ', c ? h('strong', null, copyOf(c.li)) : h('strong', { text: r.want }));
         })),
       };
     },
@@ -371,6 +472,7 @@
       tol: attr(q, 'tol', null), relTol: attr(q, 'rel-tol', q.getAttribute('data-tol') === null && O.relTolerance ? String(O.relTolerance) : null),
       decimal: attr(q, 'decimal', O.decimal), thousands: flag(q, 'thousands', O.thousands !== false),
     };
+    const radix = numeric ? q.getAttribute('data-radix') : null;
     const cfg = !numeric && {
       caseSensitive: flag(q, 'case-sensitive', O.caseSensitive), collapseSpaces: flag(q, 'collapse-spaces', O.collapseSpaces !== false),
       ignorePunctuation: flag(q, 'ignore-punctuation', O.ignorePunctuation), ignoreAccents: flag(q, 'ignore-accents', O.ignoreAccents),
@@ -379,6 +481,7 @@
     const CODES = { 'unit-missing': 'unitMissing', 'unit-wrong': 'unitWrong', sign: 'signSlip', power: 'powerSlip', rounded: 'rounded', wrong: 'wrong' };
     const shown = () => {
       if (!numeric) return accepted[0] || '';
+      if (radix !== null) return spec.answer.trim();
       let a = spec.answer.trim();
       if (spec.decimal === 'comma') a = a.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'));
       // the unit, unless data-answer already wrote one
@@ -393,6 +496,14 @@
       lock: (on) => { input.readOnly = on; },
       check(v) {
         if (!numeric) { const res = checkText(v, accepted, cfg); return { ok: res.ok, match: res.match, message: res.ok ? '' : t('wrong') }; }
+        if (radix !== null) {
+          const width = attr(q, 'width', '');
+          const got = checkInteger(v, { answer: spec.answer, radix, width });
+          const say = (key) => t(key, { base: radix, n: width });
+          if (got.code === 'unreadable') return { unread: true, message: say(radix === 'any' ? 'badIntegerAny' : 'badInteger') };
+          if (got.code === 'base') return { unread: true, message: say('wrongBase') };
+          return { ok: got.ok, code: got.code, message: got.ok ? '' : say(got.code === 'width' ? 'widthWrong' : 'wrong') };
+        }
         const res = checkNumeric(v, spec);
         if (res.code === 'unreadable') return { unread: true, message: t(spec.decimal === 'comma' ? 'badNumberComma' : 'badNumberPoint') };
         if (res.code === 'extra') return { unread: true, message: t('noUnitExpected') };
@@ -646,7 +757,7 @@
     if (gradedKeys.length) { tally(); host.append(score); }
   }
 
-  Study.answerCheck = { parseNumber, parseTolerance, normUnit, unitFactor, checkNumeric, normalizeText, checkText, checkMulti, checkOrder, checkMatch, countWords, mount, key };
+  Study.answerCheck = { parseNumber, parseTolerance, normUnit, unitFactor, checkNumeric, parseInteger, checkInteger, orderKeys, normalizeText, checkText, checkMulti, checkOrder, checkMatch, countWords, mount, key };
   Study.define('answer-check', {
     enhance(root) { Study.$$(root, '.ac').forEach(mount); },
   });

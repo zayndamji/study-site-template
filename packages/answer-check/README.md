@@ -117,6 +117,26 @@ the items or be used more than once.
   off by a power of ten, or it only matches when rounded. Text that cannot be read as a number is
   reported and uses no try.
 
+### Whole numbers in a base
+`data-radix="2"`, `"8"`, `"10"`, `"16"` or `"any"` makes a numeric question an exact whole-number one
+(any size; no units or tolerances). Bare digits are read in that base, the base's own `0b`, `0o` or `0x`
+prefix is allowed, another base's prefix is pointed out without using a try (in base 16, `0b…` is just
+hex digits). With `"any"`, bare digits are decimal and all three prefixes work. Digits may be grouped with
+`_`, `'` or spaces; leading zeros are fine. `data-width="8"` also requires that many digits.
+```html
+<div class="ac-q" data-type="numeric" data-q="mask" data-radix="2" data-width="8" data-answer="0b0000_1111">
+  <p>Write the low-nibble mask as eight bits.</p>
+</div>
+```
+
+With `data-si="true"`, `1.005kΩ`, `1.005 kΩ` and `1.005k Ω` all read the same: a prefix written on the
+number may be followed by the unit after a space.
+
+### Ordering with repeated items
+Items with the same text (or the same `data-same="x"`) are interchangeable, so a sequence such as
+A, B, A can be asked. Give them distinct `data-v` values, or share one (`data-answer="a|b|a"`). Items
+that show a picture are told apart unless they carry `data-same`.
+
 ### Text
 `data-answer` lists accepted answers split by `|`; answers containing `|` or many variants go one per
 line in `<script type="text/plain" class="ac-accept">`. `data-case-sensitive`, `data-collapse-spaces`,
@@ -127,12 +147,18 @@ The text is saved as typed. Copy and Download give the reader their own text onl
 second press. The self-rating appears with the model answer and is only for the reader. `data-words`
 sets a goal (words are counted between spaces, so the count does not suit languages written without them).
 
+## Formulas
+With the `equations` package, formulas may appear in prompts, options, items and choices. Where only text
+fits (drop-down entries, button names) a formula is shown by its one-line reading, such as `t_(n − 1)`.
+
 ## JavaScript API
 `Study.answerCheck` (the functions above `mount` need no DOM):
 - `parseNumber(text, {decimal, thousands})` → `{value, percent, step, sig, rest}` or `null`;
 - `checkNumeric(text, {answer, units, si, unitRequired, tol, relTol, decimal, thousands})` →
   `{code, ok, value, k}`, `code` one of `right`, `unit-missing`, `unit-wrong`, `sign`, `power`,
   `rounded`, `wrong`, `unreadable`, `extra`, `bad-spec`;
+- `parseInteger(text, radix)` → `{value: BigInt, digits}` or `{error}`; `checkInteger(text, {answer, radix, width})`
+  → `{code, ok}` (`right`, `wrong`, `width`, `base`, `unreadable`, `bad-spec`); `orderKeys(items, answer)`;
 - `parseTolerance(text)`, `normUnit(unit)`, `unitFactor(unit, units, si)`;
 - `normalizeText(text, cfg)`, `checkText(text, accepted, cfg)` → `{ok, match}`;
 - `checkMulti(chosen, answer)`, `checkOrder(order, answer)`, `checkMatch(chosen, answer)`;

@@ -6,7 +6,7 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'met
 TYPES = ('numeric', 'text', 'multi', 'order', 'match', 'written')
 COMMON = {'type', 'q', 'attempts'}
 ATTRS = {
-    'numeric': {'answer', 'unit', 'si', 'unit-required', 'tol', 'rel-tol', 'decimal', 'thousands'},
+    'numeric': {'answer', 'unit', 'si', 'unit-required', 'tol', 'rel-tol', 'decimal', 'thousands', 'radix', 'width'},
     'text': {'answer', 'case-sensitive', 'collapse-spaces', 'ignore-punctuation', 'ignore-accents'},
     'multi': {'answer'},
     'order': {'answer'},
@@ -21,6 +21,7 @@ class Node:
         self.tag, self.line, self.text = tag, line, ''
         self.attrs = {k: (v if v is not None else '') for k, v in attrs}
         self.children = []
+        self.parts = []  # text and child nodes in document order
 
     @property
     def classes(self):
@@ -55,11 +56,14 @@ class Tree(HTMLParser):
                     break
         node = Node(tag, attrs, self.getpos()[0])
         self.stack[-1].children.append(node)
+        self.stack[-1].parts.append(node)
         if tag not in VOID:
             self.stack.append(node)
 
     def handle_startendtag(self, tag, attrs):
-        self.stack[-1].children.append(Node(tag, attrs, self.getpos()[0]))
+        node = Node(tag, attrs, self.getpos()[0])
+        self.stack[-1].children.append(node)
+        self.stack[-1].parts.append(node)
 
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, 0, -1):
@@ -69,6 +73,7 @@ class Tree(HTMLParser):
 
     def handle_data(self, data):
         self.stack[-1].text += data
+        self.stack[-1].parts.append(data)
 
 
 # ---------- numbers: the same spellings the browser reads, with a decimal point ----------
@@ -127,7 +132,7 @@ def norm_unit(u):
     return re.sub(r'\.$', '', re.sub(r'·+', '·', u))
 
 
-def unit_known(given, units, si):
+def unit_known(given, units, si, attached=False):
     g = norm_unit(given)
 
     def same(a, b):
@@ -135,6 +140,9 @@ def unit_known(given, units, si):
 
     names = [norm_unit(u) for u in units]
     if any(same(g, u) for u in names):
+        return True
+    split = re.match(r'(\S{1,2}) (.+)$', _clean(given)) if si and attached else None
+    if split and norm_unit(split.group(1)) in _PREFIXES and any(same(norm_unit(split.group(2)), u) for u in names):
         return True
     return bool(si) and any(g.startswith(p) and same(g[len(p):], u) for p in _PREFIXES for u in names)
 
@@ -152,8 +160,57 @@ def _tolerance(raw):
 
 
 # ---------- checks ----------
+RADIXES = ('2', '8', '10', '16', 'any')
+_DIGITS = {2: '[01]', 8: '[0-7]', 10: '[0-9]', 16: '[0-9a-f]'}
+
+
+def parse_integer(text, radix):
+    """(value, digit count) as parseInteger in answer-check.js reads it, or None."""
+    s = _clean(text).replace('\u2019', "'")
+    m = re.match(r'([+-])? ?(.*)$', s)
+    sign, body = -1 if m.group(1) == '-' else 1, m.group(2).lower()
+    base = 10 if radix == 'any' else int(radix)
+    found = re.match(r'0([xbo])', body)
+    if found:
+        named = {'x': 16, 'b': 2, 'o': 8}[found.group(1)]
+        if radix == 'any' or named == base:
+            base, body = named, body[2:]
+        elif not (base == 16 and found.group(1) == 'b'):
+            return None
+    d = _DIGITS[base]
+    if not re.fullmatch(f"{d}+(?:[_' ]{d}+)*", body):
+        return None
+    digits = re.sub(r"[_' ]", '', body)
+    return sign * int(digits, base), len(digits)
+
+
+def _integer(q, report):
+    a = q.attrs
+    radix = a['data-radix']
+    if radix not in RADIXES:
+        report(f'data-radix must be one of {", ".join(RADIXES)}, not "{radix}"')
+        return
+    for name in ('data-unit', 'data-si', 'data-unit-required', 'data-tol', 'data-rel-tol', 'data-decimal', 'data-thousands'):
+        if name in a:
+            report(f'{name} does not apply to a question with data-radix')
+    got = parse_integer(a.get('data-answer', ''), radix)
+    if got is None:
+        report(f'data-answer "{a.get("data-answer", "")}" is not a whole number in base {radix}')
+    width = a.get('data-width')
+    if width is not None:
+        if not width.isdigit() or int(width) < 1:
+            report('data-width must be a whole number of at least 1')
+        elif got is not None and got[1] > int(width):
+            report(f'data-answer has {got[1]} digits, more than data-width {width}')
+
+
 def _numeric(q, opts, report):
     a = q.attrs
+    if 'data-radix' in a:
+        _integer(q, report)
+        return
+    if 'data-width' in a:
+        report('data-width needs data-radix')
     units = split_list(a.get('data-unit'))
     si = a['data-si'] != 'false' if 'data-si' in a else opts.get('siPrefixes')
     answer = a.get('data-answer', '').strip()
@@ -166,7 +223,9 @@ def _numeric(q, opts, report):
             report(f'data-answer "{answer}" is not a number (write it with a decimal point)')
         else:
             rest = got[1]
-            if rest and not (rest == '%' and not units) and not unit_known(rest, units, si):
+            text = _clean(answer[len(lead):])
+            attached = bool(rest) and text.endswith(rest) and not text[:-len(rest)].endswith(' ')
+            if rest and not (rest == '%' and not units) and not unit_known(rest, units, si, attached):
                 report(f'data-answer "{answer}" ends in "{rest}", which is not one of its units')
     if a.get('data-decimal', 'point') not in ('point', 'comma'):
         report(f'data-decimal must be "point" or "comma", not "{a["data-decimal"]}"')
@@ -184,6 +243,23 @@ def _numeric(q, opts, report):
         report('data-unit is empty')
 
 
+_PICTURES = {'img', 'svg', 'canvas', 'audio', 'video', 'figure', 'iframe'}
+
+
+def _full_text(node):
+    return ''.join(p if isinstance(p, str) else _full_text(p) for p in node.parts)
+
+
+def _same(li, i):
+    """What makes two ordering items the same one (mirrors sameAs in answer-check.js)."""
+    if 'data-same' in li.attrs:
+        return 's:' + li.attrs['data-same']
+    text = ' '.join(_full_text(li).split())
+    if text and not any(n.tag in _PICTURES for n in li.walk()):
+        return 't:' + text
+    return f'i:{i}'
+
+
 def _values(q, cls, report):
     """The data-v values of the items of one authored list (position when absent)."""
     lists = q.direct(cls)
@@ -193,7 +269,10 @@ def _values(q, cls, report):
     items = [c for c in lists[0].children if c.tag == 'li']
     values = [li.attrs.get('data-v') or str(i) for i, li in enumerate(items)]
     for v in sorted({v for v in values if values.count(v) > 1}):
-        report(f'{cls}: value "{v}" is used twice')
+        if cls != 'ac-items':
+            report(f'{cls}: value "{v}" is used twice')
+        elif len({_same(li, i) for i, li in enumerate(items) if values[i] == v}) > 1:
+            report(f'{cls}: value "{v}" is used by items that differ (give them different data-v)')
     if len(items) < 2:
         report(f'{cls} needs at least two items')
     return values
@@ -230,13 +309,22 @@ def _question(q, opts, report):
             for v in answer:
                 if v not in values:
                     report(f'data-answer "{v}" is not among its items ({", ".join(values)})')
-            if len(set(answer)) != len(answer):
+            if kind == 'multi' and len(set(answer)) != len(answer):
                 report('data-answer names an item twice')
             if kind == 'order':
-                if len(answer) != len(values) or set(answer) != set(values):
+                if sorted(answer) != sorted(values):
                     report('data-answer must name every item exactly once')
-                elif answer == values:
-                    report('the items are already listed in the right order (list them shuffled)')
+                else:
+                    items = [c for c in q.direct('ac-items')[0].children if c.tag == 'li']
+                    same = [_same(li, i) for i, li in enumerate(items)]
+                    free = list(range(len(items)))
+                    wanted = []
+                    for v in answer:
+                        i = next(j for j in free if values[j] == v)
+                        free.remove(i)
+                        wanted.append(same[i])
+                    if wanted == same:
+                        report('the items are already listed in the right order (list them shuffled)')
     elif kind == 'match':
         choices = _values(q, 'ac-choices', report)
         pairs = q.direct('ac-pairs')
