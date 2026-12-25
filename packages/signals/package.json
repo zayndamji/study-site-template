@@ -1,7 +1,7 @@
 {
   "name": "signals",
   "title": "Signals and systems plots",
-  "description": "Signals, spectra with aliasing, Bode, pole-zero and step plots, digital timing diagrams and step-by-step convolution, from short specs with SI units.",
+  "description": "Signals, functions of any variable, spectra with aliasing, Bode, pole-zero and step plots, digital timing diagrams and step-by-step convolution, from short specs with SI units.",
   "category": "widgets",
   "version": "1.0.0",
   "requires": [],
@@ -15,6 +15,8 @@
   ],
   "build": "build.py",
   "options": {
+    "yDefaultLabel": {"default": "Value", "description": "Name of the value axis of a function plot whose spec gives no y.label."},
+    "noValue": {"default": "no value", "description": "Readout where a function plot's expression has no value (such as a division by zero)."},
     "height": {"default": 220, "description": "Height in CSS pixels of a wave plot (a spec's \"height\" overrides it)."},
     "paneHeight": {"default": 200, "description": "Height in CSS pixels of each plot in the spectrum, response and convolution widgets."},
     "fftLength": {"default": 256, "description": "Number of samples a spectrum takes when the spec has no \"n\"."},

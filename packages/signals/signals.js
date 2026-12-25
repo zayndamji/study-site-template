@@ -1,7 +1,7 @@
 /* ==========================================================================
    signals (3/3): the widgets.
    Markup: div.widget.sig holding a .lbl and a JSON script (type application/json)
-   with { "kind": "wave" | "spectrum" | "response" | "timing" | "convolve", … }.
+   with { "kind": "wave" | "spectrum" | "response" | "timing" | "convolve" | "function", … }.
    API: Study.signals.mount(host, spec?) (plus the pure maths of signals-math.js).
 
    A kind returns { draw(view) }. draw() appends plots to view.panes and describes
@@ -688,8 +688,75 @@
     }];
   }
 
+  // ---------- function of one variable ----------
+  /**
+   * The curves of a "function" spec at the given parameters:
+   * { name, lo, hi, log, xs, curves: [{ label, f, y }] }. A point with no value is NaN.
+   */
+  function functionCurves(spec, scope, count) {
+    const x = spec.x || {};
+    const name = x.var || 'x';
+    const names = Object.keys(scope || {}).concat(name);
+    const [lo, hi] = (x.range || [0, 1]).map((v) => S.val(v, scope));
+    const log = !!x.log && lo > 0;
+    const n = count || 600;
+    const xs = linspace(0, 1, n).map((u) => (log ? lo * Math.pow(hi / lo, u) : lo + (hi - lo) * u));
+    const curves = (spec.curves || [{ fn: spec.fn }]).map((c) => {
+      const g = S.compile(c.fn, names);
+      const f = (v) => { const y = g(Object.assign({}, scope, { [name]: v })); return isNum(y) ? y : NaN; };
+      return { label: c.label || '', f, y: xs.map(f) };
+    });
+    return { name, lo, hi, log, xs, curves };
+  }
+  function functionKind(spec) {
+    const x = spec.x || {}, yd = spec.y || {};
+    return {
+      draw(view) {
+        const scope = paramScope(view.params);
+        const F = functionCurves(spec, scope, Math.round(Math.max(600, view.width * 2)));
+        const xunit = x.unit || '', yunit = yd.unit || '';
+        const xname = x.label || F.name, yname = yd.label || t('yDefaultLabel');
+        const series = F.curves.map((c, i) => Object.assign({ cls: seriesCls(i), shape: i }, c,
+          { label: c.label || (F.curves.length > 1 ? t('signalName', { n: i + 1 }) : '') }));
+        const all = [];
+        series.forEach((it) => all.push(...it.y.filter(isNum)));
+        const P = view.pane({
+          height: spec.height || O.height, x: [F.lo, F.hi], xlog: F.log, xname, xunit,
+          y: yRange(all, yd.range && yd.range.map((v) => S.val(v, scope))), title: yname, yunit,
+        });
+        series.forEach((it) => P.line(F.xs.map((v, i) => [v, it.y[i]]), it.cls));
+        const marks = (spec.marks || []).map((m) => ({ at: S.val(m.at, scope), label: m.label || '' }))
+          .filter((m) => m.at >= F.lo && m.at <= F.hi);
+        marks.forEach((m) => {
+          P.vline(m.at, 'sig-limit', P.data);
+          const px = P.X(m.at);
+          if (m.label) S.svgText(P.data, px + (px > P.W * 0.7 ? -10 : 10), P.T + 11, m.label, 'sig-note halo', px > P.W * 0.7 ? 'end' : 'start');
+        });
+        if (series.length > 1) view.add(legend(series.map((it) => ({ label: it.label, cls: it.cls }))));
+        const value = (v, unit) => (unit ? si(v, unit, 4) : S.num(v, 4, O.locale));
+        return [{
+          name: xname,
+          domain: { lo: F.lo, hi: F.hi, log: F.log },
+          panes: [P],
+          initial: spec.at !== undefined ? S.val(spec.at, scope) : marks.length ? marks[0].at
+            : F.log ? Math.sqrt(F.lo * F.hi) : (F.lo + F.hi) / 2,
+          read(v) {
+            const vals = series.map((it) => {
+              const y = it.f(v);
+              if (isNum(y)) P.marker(v, y, it.shape, it.cls + ' big', P.top);
+              const shown = isNum(y) ? value(y, yunit) : t('noValue');
+              return (it.label || yname) + ' ' + shown;
+            });
+            P.vline(v, 'sig-guide');
+            return t('readAt', { name: xname, x: value(v, xunit), values: join(vals) });
+          },
+        }];
+      },
+    };
+  }
+
   // ---------- the frame ----------
-  const KINDS = { wave, spectrum, response, timing, convolve: convolveKind };
+  const KINDS = { wave, spectrum, response, timing, convolve: convolveKind, function: functionKind };
   let uid = 0;
 
   function readSpec(host) {
@@ -867,7 +934,7 @@
     return { redraw: draw, params };
   }
 
-  Object.assign(S, { mount, components, laneSegments, yRange });
+  Object.assign(S, { mount, components, laneSegments, yRange, functionCurves });
   Study.define('signals', {
     enhance(root) { Study.$$(root, '.widget.sig').forEach((e) => mount(e)); },
   });

@@ -63,5 +63,25 @@ class Package(unittest.TestCase):
         self.assertEqual(unused, [])
 
 
+class FunctionKind(unittest.TestCase):
+    def problems(self, **spec):
+        base = {'kind': 'function', 'x': {'var': 'R', 'range': [1, 10]}, 'fn': '2 * R'}
+        base.update(spec)
+        return build.check_spec({k: v for k, v in base.items() if v is not None})
+
+    def test_good(self):
+        self.assertEqual(self.problems(), [])
+        self.assertEqual(self.problems(fn=None, curves=[{'fn': 'R^2', 'label': 'a'}], marks=[{'at': 3}], y={'unit': 'W'}), [])
+
+    def test_bad(self):
+        self.assertTrue(self.problems(x=None))
+        self.assertTrue(self.problems(x={'var': 'R'}))
+        self.assertTrue(self.problems(x={'var': 'R', 'range': [0, 1], 'log': True}))
+        self.assertTrue(self.problems(fn='R + q'))
+        self.assertTrue(self.problems(curves=[{'fn': 'R'}]))  # both fn and curves
+        self.assertTrue(self.problems(params=[{'name': 'R', 'value': 1, 'min': 0, 'max': 2}]))
+        self.assertTrue(self.problems(marks=[{'label': 'x'}]))
+
+
 if __name__ == '__main__':
     unittest.main()

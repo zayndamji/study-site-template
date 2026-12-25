@@ -131,3 +131,30 @@
     </script>
   </div>
 </section>
+<section class="note" id="sig-function">
+  <h2><span class="n">08</span> Curves against any variable</h2>
+  <p>A price moves demand and supply in opposite directions; where the curves cross, the market clears.
+  The horizontal axis need not be time.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Supply and demand</div>
+    <script type="application/json">
+    { "kind": "function",
+      "x": { "var": "p", "label": "Price", "range": [1, 10] },
+      "y": { "label": "Loaves a day" },
+      "params": [ { "name": "crowd", "label": "Customers", "value": 600, "min": 200, "max": 1200, "step": 50 } ],
+      "curves": [ { "fn": "crowd / p", "label": "Demand" }, { "fn": "40 * p", "label": "Supply" } ],
+      "marks": [ { "at": "sqrt(crowd / 40)", "label": "clears" } ] }
+    </script>
+  </div>
+  <div class="widget sig">
+    <div class="lbl">Try it · Power into a load</div>
+    <script type="application/json">
+    { "kind": "function",
+      "x": { "var": "R", "label": "Load resistance", "unit": "Ω", "range": [10, 100000], "log": true },
+      "y": { "label": "Load power", "unit": "W" },
+      "params": [ { "name": "Rs", "label": "Source resistance", "value": 1000, "min": 100, "max": 10000, "step": 100, "unit": "Ω" } ],
+      "fn": "64 * R / (Rs + R)^2",
+      "marks": [ { "at": "Rs", "label": "matched" } ] }
+    </script>
+  </div>
+</section>

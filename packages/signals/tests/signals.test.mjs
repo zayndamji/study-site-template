@@ -182,3 +182,16 @@ test('timing lanes', () => {
   assert.deepEqual(seg({ clock: true }, 2), [[0, 0.5, '1'], [0.5, 1, '0'], [1, 1.5, '1'], [1.5, 2, '0']]);
   assert.deepEqual(seg({ bus: [{ from: 1, to: 2, label: 'A' }] }, 3), [[0, 1, 'z'], [1, 2, 'bus'], [2, 3, 'z']]);
 });
+
+test('functions of any variable', () => {
+  const spec = { kind: 'function', x: { var: 'R', range: [10, 100000], log: true }, fn: '64 * R / (Rs + R)^2' };
+  const F = S.functionCurves(spec, { Rs: 1000 }, 400);
+  near(F.xs[0], 10); near(F.xs[400], 100000, 1e-6); near(F.xs[100], 100, 1e-9);
+  near(F.curves[0].f(1000), 0.016, 1e-12);
+  near(Math.max(...F.curves[0].y), 0.016, 1e-5);
+  const two = S.functionCurves({ x: { range: [0, 'b'] }, curves: [{ fn: 'x / 2' }, { fn: '1 / x', label: 'inverse' }] }, { b: 4 }, 4);
+  assert.deepEqual(plain(two.xs), [0, 1, 2, 3, 4]);
+  assert.deepEqual(plain(two.curves[0].y), [0, 0.5, 1, 1.5, 2]);
+  assert.ok(Number.isNaN(two.curves[1].y[0]));
+  assert.throws(() => S.functionCurves({ x: { range: [0, 1] }, fn: 'y + 1' }, {}));
+});

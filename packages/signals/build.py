@@ -116,6 +116,7 @@ KEYS = {
                  'marks', 't', 'yUnit'},
     'timing': {'lanes', 'cycles', 'period', 'tUnit', 'markers', 'arrows', 'minColumn'},
     'convolve': {'x', 'h', 'mode', 't', 'names', 'tUnit', 'yUnit'},
+    'function': {'x', 'y', 'fn', 'curves', 'marks'},
 }
 SIGNAL_KEYS = {'type', 'label', 'amp', 'offset', 'delay', 'freq', 'period', 'phase', 'duty', 'width', 'tau', 'causal',
                'terms', 'points', 'values', 'start', 'step', 'interp', 'fn', 'support'}
@@ -426,6 +427,54 @@ def _convolve(s, spec):
         s.bad('"names" must be an object with "x", "h" and "y"')
 
 
+def _function(s, spec):
+    x = spec.get('x')
+    if not isinstance(x, dict):
+        s.bad('a function plot needs "x": {"range": [low, high]}')
+        return
+    s.unknown(x, {'var', 'label', 'unit', 'range', 'log'}, 'x')
+    var = x.get('var', 'x')
+    if not isinstance(var, str) or not re.fullmatch(r'[A-Za-z_]\w*', var) or var in CONSTS or var in FUNCS:
+        s.bad('x.var must be a name (letters and digits; not a constant or a function)')
+        var = 'x'
+    elif var in s.params:
+        s.bad(f'x.var "{var}" is also a parameter')
+    if 'range' not in x:
+        s.bad('x.range is missing')
+    else:
+        s.span(x['range'], 'x.range')
+    r = x.get('range')
+    if x.get('log') and isinstance(r, list) and r and _num(r[0]) and r[0] <= 0:
+        s.bad('a log x axis needs a range that starts above 0')
+    y = spec.get('y', {})
+    if not isinstance(y, dict):
+        s.bad('"y" must be an object')
+    else:
+        s.unknown(y, {'label', 'unit', 'range'}, 'y')
+        if 'range' in y:
+            s.span(y['range'], 'y.range')
+    if ('fn' in spec) == ('curves' in spec):
+        s.bad('give "fn" or "curves" (one of them)')
+    else:
+        curves = spec.get('curves', [{'fn': spec.get('fn')}])
+        if not isinstance(curves, list) or not curves or not all(isinstance(c, dict) for c in curves):
+            s.bad('"curves" must be a list of {"fn", "label"}')
+        else:
+            for i, c in enumerate(curves):
+                s.unknown(c, {'fn', 'label'}, f'curves[{i + 1}]')
+                if not isinstance(c.get('fn'), str):
+                    s.bad(f'curves[{i + 1}] needs "fn"')
+                else:
+                    s.expr(c['fn'], f'curves[{i + 1}].fn', (var,))
+    marks = spec.get('marks', [])
+    if not isinstance(marks, list) or not all(isinstance(m, dict) and 'at' in m for m in marks):
+        s.bad('"marks" must be a list of {"at", "label"}')
+    else:
+        for i, m in enumerate(marks):
+            s.unknown(m, {'at', 'label'}, f'marks[{i + 1}]')
+            s.value(m['at'], f'marks[{i + 1}].at')
+
+
 def check_spec(spec):
     """Problems with one spec, as strings."""
     if not isinstance(spec, dict):
@@ -453,7 +502,7 @@ def check_spec(spec):
             s.bad(f'{where} needs numbers "min" < "max" with "value" between them')
         elif p.get('log') and p['min'] <= 0:
             s.bad(f'{where}: a "log" parameter needs "min" above 0')
-    {'wave': _wave, 'spectrum': _spectrum, 'response': _response, 'timing': _timing, 'convolve': _convolve}[kind](s, spec)
+    {'wave': _wave, 'spectrum': _spectrum, 'response': _response, 'timing': _timing, 'convolve': _convolve, 'function': _function}[kind](s, spec)
     return s.problems
 
 

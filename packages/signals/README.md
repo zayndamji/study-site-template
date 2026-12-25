@@ -2,7 +2,7 @@
 
 ## What it does
 Draws engineering and science plots from a short JSON spec, with SI prefixes on axes and readouts
-(µs, ms, kHz, mV). Five kinds:
+(µs, ms, kHz, mV). Six kinds:
 
 - **wave** — one or more signals against time, continuous or as discrete stems, with sliders for named
   parameters and an optional sum;
@@ -11,7 +11,9 @@ Draws engineering and science plots from a short JSON spec, with SI prefixes on 
 - **response** — frequency response (Bode gain in dB and unwrapped phase), pole-zero map, step and
   impulse response of a transfer function, in continuous or discrete time;
 - **timing** — digital timing diagrams: clocks, bit lanes, buses, markers and labelled arrows;
-- **convolve** — flip, slide and multiply, for short sequences or continuous signals.
+- **convolve** — flip, slide and multiply, for short sequences or continuous signals;
+- **function** — curves against any variable (a load resistance, a concentration, a price), each axis with
+  its own name and unit, the horizontal one linear or logarithmic.
 
 Every plot has a cursor: hover or touch the plot, or use the slider under it (which also serves the
 keyboard). In a spectrum the cursor draws the sinusoid of the chosen frequency over the signal; in a
@@ -26,6 +28,7 @@ Series differ by line pattern and marker shape as well as colour.
 ## Options
 | Option | Default | Meaning |
 |---|---|---|
+| `yDefaultLabel`, `noValue` | `"Value"`, `"no value"` | Value axis of a function plot with no `y.label`; readout where there is no value. |
 | `height` | `220` | Height in CSS pixels of a wave plot (a spec's "height" overrides it). |
 | `paneHeight` | `200` | Height in CSS pixels of each plot in the spectrum, response and convolution widgets. |
 | `fftLength` | `256` | Number of samples a spectrum takes when the spec has no "n". |
@@ -124,7 +127,7 @@ Time is in seconds and frequency in hertz unless a key says otherwise.
 ### Common keys
 | Key | Meaning |
 |---|---|
-| `kind` | `"wave"`, `"spectrum"`, `"response"`, `"timing"` or `"convolve"` |
+| `kind` | `"wave"`, `"spectrum"`, `"response"`, `"timing"`, `"convolve"` or `"function"` |
 | `params` | sliders: `{ "name", "value", "min", "max", "label", "step", "unit", "log" }` |
 | `height` | plot height in pixels |
 | `at` | where the cursor starts |
@@ -199,6 +202,21 @@ A wide diagram scrolls sideways while the lane names stay put.
 `"continuous"`: `x` and `h` are signals, zero outside their `support` (`[from, to]`, default `t`), and
 `t` is required. `names` (`{ "x", "h", "y" }`), `tUnit`, `yUnit`. Play steps through the shifts.
 
+### `function`
+```json
+{ "kind": "function",
+  "x": { "var": "R", "label": "Load resistance", "unit": "Ω", "range": [10, 100000], "log": true },
+  "y": { "label": "Load power", "unit": "W" },
+  "params": [ { "name": "Rs", "value": 1000, "min": 100, "max": 10000, "step": 100, "unit": "Ω" } ],
+  "curves": [ { "fn": "64 * R / (Rs + R)^2", "label": "Power" } ],
+  "marks": [ { "at": "Rs", "label": "matched" } ] }
+```
+`x.range` is required; `x.var` names the variable in expressions (default `x`, and not a parameter's name).
+`"fn": "…"` is short for a single curve. `y.range` fixes the value axis (default: fits the curves, with
+zero in view). `marks[]` draws labelled vertical lines; the cursor starts at `at`, else at the first mark.
+`x.log` needs a range above zero. The value axis is linear. Units get SI prefixes; leave `unit` out for
+plain numbers.
+
 ## JavaScript API
 `Study.signals`:
 
@@ -214,3 +232,4 @@ A wide diagram scrolls sideways while the lane names stay put.
 | `timeResponse(sys, "step" or "impulse", T, count)` | `{ t, y, direct }` |
 | `roots(coefficients)` | `[[re, im], …]` |
 | `convolve(x, h)`, `convolveAt(x, h, t, lo, hi)` | sum; integral |
+| `functionCurves(spec, params, count?)` | `{ name, lo, hi, log, xs, curves: [{ label, f, y }] }` of a function spec |
