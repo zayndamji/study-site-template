@@ -430,6 +430,7 @@
     const inputs = readers.map(([key, label, show, read]) => {
       const f = textField(label, 'br-in-' + key);
       if (key === 'binary' && w > 12) f.el.classList.add('br-wide');
+      if (w > 32 && key !== 'chars') f.el.classList.add('br-long');   // 16 or more hex digits need the room
       f.input.addEventListener('input', () => {
         try { value = read(f.input.value); problem.textContent = ''; f.input.removeAttribute('aria-invalid'); render(f.input); }
         catch (e) { problem.textContent = message(e); f.input.setAttribute('aria-invalid', 'true'); }
@@ -645,6 +646,7 @@
     function render(announce) {
       b.el.hidden = unary(op) || shifts(op);
       count.el.hidden = !shifts(op);
+      [a, b].forEach((f) => f.el.classList.toggle('br-long', w > 32));
       let x, y, r;
       const bad = [];
       const read = (f, fn) => {
@@ -789,7 +791,8 @@
     }
     const position = h('span', { class: 'br-position' });
     const note = h('p', { class: 'br-note' });
-    const tables = h('div', { class: 'br-tables' });
+    const long = registers.some((r) => (r.width || 32) > 32) || (spec.memory || []).some((c) => c.width > 32) || spec.cellWidth > 32;
+    const tables = h('div', { class: 'br-tables' + (long ? ' br-long' : '') });
     const status = liveRegion();
     const back = button(t('backLabel'), () => go(at - 1));
     const next = button(t('nextLabel'), () => go(at + 1));
@@ -801,8 +804,9 @@
       return h('td', { class: tag ? 'br-changed' : null }, h('span', { class: 'br-mono br-val', text: value }),
         tag ? h('span', { class: 'br-was' }, h('strong', { text: t('changedMark') }), ' ', t('wasText', { value: was })) : null);
     }
-    const table = (caption, head, rows) => h('table', { class: 't br-state' }, h('caption', { text: caption }),
-      h('thead', null, h('tr', null, h('th', { scope: 'col', text: head }), h('th', { scope: 'col', text: t('valueHead') }))), h('tbody', null, rows));
+    const table = (caption, head, rows) => h('div', { class: 'tablewrap', tabindex: 0, role: 'region', 'aria-label': caption },
+      h('table', { class: 't br-state' }, h('caption', { text: caption }),
+        h('thead', null, h('tr', null, h('th', { scope: 'col', text: head }), h('th', { scope: 'col', text: t('valueHead') }))), h('tbody', null, rows)));
 
     function draw() {
       const s = states[at];

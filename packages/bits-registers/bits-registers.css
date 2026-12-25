@@ -94,6 +94,13 @@ table.t.br-state { display: table; width: 100%; }
 .br-was, .br-view { display: block; font-size: 0.78rem; color: var(--muted); }
 .br-was { font-family: var(--f-display); overflow-wrap: anywhere; }
 .br-was strong { color: var(--term); }
+/* numbers never break mid-digit; 64-bit tables stack, and scroll only if still too wide */
+.br-state th[scope="row"], .br-val { white-space: nowrap; }
+.br-tables > .tablewrap { min-width: 0; margin: 0; }
+.br-tables.br-long { grid-template-columns: minmax(0, 1fr); }
+.br-long .br-state th[scope="row"], .br-long .br-val { font-size: 0.8rem; }
+.widget .br-field.br-long { flex-basis: 11rem; }
+.widget .br-field.br-long input.br-input { font-size: 0.84rem; }
 .br-print { display: none; }
 
 @media (max-width: 560px) {
