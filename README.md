@@ -53,7 +53,7 @@ all come from the page list.
 | `one-minute` | An "in one minute" opener of a few bullets |
 | `focus-layout` | Folded derivations and quick checks, expand/collapse all, open-on-link, print unfolded |
 | `fidelity` | Verbatim quote blocks, the source's own notes, "beyond the source" tags, erratum boxes |
-| `notation` | Colour-coded notation (one colour per kind of symbol, both themes) and truth-table styling |
+| `notation` | Colour-coded notation (one colour per kind of symbol, both themes), truth tables and Karnaugh maps |
 | `source-viewer` | Citation chips that pop up the cited slide or page image |
 | `cite-pills` | Page-number citation pills, optionally linking into a PDF |
 | `source-links` | `§ Heading` references that open that heading of a page's online source |
@@ -63,7 +63,7 @@ all come from the page list.
 | `widget-kit` | Layout helpers for widgets: two-column and panel grids, sliders, readouts, legends, tags, callouts |
 | `plot-2d` | A coordinate-plane SVG widget with draggable handles |
 | `view-3d` | A rotatable 3D SVG viewer |
-| `state-machine` | State diagrams from a JSON spec and a step-by-step simulator |
+| `state-machine` | State diagrams from a JSON spec and a step-by-step simulator, with outputs for Mealy and Moore machines |
 | `code-blocks` | Highlighted code listings in 24 languages, or your own, with marked lines, line numbers and file-name captions |
 | `memory-diagram` | Stack/heap pictures with pointer arrows, trees and arrays, and a code tracer that steps through them |
 | `recursion-explorer` | Steps through a recursive function as it runs: code, call stack, call tree, pending expression |
@@ -74,7 +74,7 @@ all come from the page list.
 | `bits-registers` | Bits and fields, floating point, fixed-width arithmetic, bytes in memory, and registers stepped through a listing |
 | `discussion` | Discussion prompts, close reading with notes, timelines, argument maps, position tables, citations and bibliographies |
 | `distributions` | Probability distributions with adjustable parameters, shaded probabilities, quantiles, approximations and random samples |
-| `signals` | Waveforms, spectra and aliasing, frequency response, timing diagrams and convolution, with SI units and log axes |
+| `signals` | Waveforms, function plots, spectra and aliasing, frequency response, timing diagrams and convolution, with SI units and log axes |
 | `equations` | TeX equations converted to MathML when the site is built: fractions, sums, matrices, aligned steps, numbering, macros |
 | `circuits` | Circuit schematics from a short description, with DC and AC solving, and logic gates with truth tables |
 | `music-notation` | Staff notation with playback, piano keyboard, intervals, chords and scales, rhythm counts, ear training |

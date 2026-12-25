@@ -13,3 +13,28 @@ table.t.tt td.final.F { color: var(--bad); }
 table.t.tt tr.diff td { background: var(--bad-soft); }
 table.t.tt tr.hot td { background: var(--warn-soft); }
 @media print { table.t.tt .final, table.t.tt tr.diff td, table.t.tt tr.hot td { background: none; } table.t.tt .final { text-decoration: underline; } }
+
+/* Karnaugh maps: groups differ by dash pattern and number as well as colour */
+.kmap { margin: 16px 0; }
+.kmap svg.kmap-svg { display: block; margin-inline: auto; max-width: none; overflow: visible; }
+.kmap svg text { fill: var(--ink); stroke: none; font: 14px var(--f-math); }
+.kmap svg text.kmap-var { font-weight: 700; font-style: italic; }
+.kmap svg text.kmap-code { font: 12px var(--f-mono); fill: var(--muted); }
+.kmap svg text.kmap-val { font: 600 17px var(--f-mono); }
+.kmap svg text.kmap-zero { fill: var(--muted); font-weight: 400; }
+.kmap svg text.kmap-index { font: 9px var(--f-mono); fill: var(--muted); }
+.kmap .kmap-cell { fill: none; stroke: var(--rule); stroke-width: 1; }
+.kmap .kmap-g { fill: none; stroke: var(--kc); stroke-width: 2.2; }
+.kmap .kmap-g1 { --kc: var(--term); }
+.kmap .kmap-g2 { --kc: var(--bad); }
+.kmap .kmap-g3 { --kc: var(--ok); }
+.kmap .kmap-g4 { --kc: var(--warn-ink); }
+.kmap rect.kmap-g.kmap-fill { fill: var(--kc); fill-opacity: 0.08; stroke: none; }
+.kmap svg text.kmap-badge { fill: var(--kc); stroke: var(--surface); stroke-width: 3px; paint-order: stroke; font: 700 11px var(--f-mono); }
+.kmap .kmap-groups { list-style: none; padding: 0; margin: 8px 0; font-size: 0.92rem; }
+.kmap .kmap-groups li { display: flex; align-items: baseline; gap: 8px; margin: 2px 0; }
+.kmap .kmap-swatch { flex: none; }
+.kmap .kmap-not { text-decoration: overline; margin-inline: 0.09em; }
+.kmap .kmap-sum { font-family: var(--f-math); font-size: 1.1rem; text-align: center; margin: 6px 0 0; }
+.kmap .kmap-error { color: var(--bad); }
+@media print { .kmap { break-inside: avoid; } }

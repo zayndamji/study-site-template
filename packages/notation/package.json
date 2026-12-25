@@ -1,7 +1,7 @@
 {
   "name": "notation",
-  "title": "Notation colours and truth tables",
-  "description": "Colour-coded notation (each kind of symbol in its own colour, in both themes) and styling for truth and value tables.",
+  "title": "Notation colours, truth tables and Karnaugh maps",
+  "description": "Colour-coded notation (each kind of symbol in its own colour, in both themes), truth and value tables, and Karnaugh maps.",
   "category": "content",
   "version": "1.0.0",
   "requires": [],
@@ -14,6 +14,66 @@
       "default": {},
       "private": true,
       "description": "Colour classes to create: {\"name\": {\"light\": colour, \"dark\": colour, \"var\": optional CSS variable name, \"weight\": optional font weight, \"font\": optional body|display|math|mono, \"style\": optional normal|italic}} or {\"name\": colour}. A colour is a CSS colour or a core token name (term, bad, ok, warn-ink, muted, …). <span class=\"name\"> is then shown in that colour; print uses the light colours."
+    },
+    "kmapName": {
+      "default": "F",
+      "private": true,
+      "description": "Name of the function of a Karnaugh map whose spec has no \"name\"."
+    },
+    "kmapAlt": {
+      "default": "Karnaugh map of {name} over {vars}. 1 at minterms: {ones}. Don't care at: {dcs}.",
+      "private": true,
+      "description": "Accessible name of a map; {name}, {vars}, {ones}, {dcs}."
+    },
+    "kmapNone": {
+      "default": "none",
+      "private": true,
+      "description": "An empty list of minterms."
+    },
+    "kmapDontCare": {
+      "default": "X",
+      "private": true,
+      "description": "Written in a don't-care cell."
+    },
+    "kmapGroup": {
+      "default": "Group {n} ({style}): {term}, cells {cells}",
+      "private": true,
+      "description": "A line of the list of groups; {n}, {style}, {term}, {cells}."
+    },
+    "kmapStyles": {
+      "default": [
+        "solid line",
+        "dashed",
+        "dotted",
+        "dash-dot"
+      ],
+      "private": true,
+      "description": "Names of the four line styles of groups, in order."
+    },
+    "kmapWraps": {
+      "default": ", wrapping round the edge",
+      "private": true,
+      "description": "Added to a group that continues across an edge of the map."
+    },
+    "kmapExpression": {
+      "default": "{name} = {sum}",
+      "private": true,
+      "description": "The sum of products under a map; {name}, {sum}."
+    },
+    "kmapPlus": {
+      "default": " + ",
+      "private": true,
+      "description": "Written between the products of the sum."
+    },
+    "kmapNot": {
+      "default": "not",
+      "private": true,
+      "description": "Read before a complemented variable by screen readers (it is drawn with a bar)."
+    },
+    "kmapError": {
+      "default": "This map could not be drawn. Its description has a mistake.",
+      "private": true,
+      "description": "Shown in place of a map whose spec is wrong."
     }
   },
   "demoOptions": {

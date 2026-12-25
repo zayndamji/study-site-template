@@ -16,3 +16,15 @@
     </tbody>
   </table></div>
 </section>
+<section class="note" id="nt-kmap">
+  <h2><span class="n">03</span> Karnaugh maps</h2>
+  <p>A vending machine pays out (<span class="m">F</span>) for some settings of four sensors; two settings cannot
+  happen, so they may count either way. The four corners make one group, wrapping round both edges.</p>
+  <div class="kmap"><script type="application/json">
+    { "variables": ["A", "B", "C", "D"], "minterms": [0, 2, 8, 10, 5, 13], "dontCares": [7, 15] }
+  </script></div>
+  <p>A committee of three passes a motion when at least two vote for it:</p>
+  <div class="kmap"><script type="application/json">
+    { "name": "pass", "variables": ["x", "y", "z"], "values": "00010111" }
+  </script></div>
+</section>

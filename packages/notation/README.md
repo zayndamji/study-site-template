@@ -9,6 +9,11 @@
   inputs from the results with a rule, highlights the result column, colours true/false cells and
   marks rows to look at.
 
+- **Karnaugh maps.** A small JSON spec (2 to 4 variables; minterms and don't cares, or the function
+  column of a truth table) becomes a Gray-coded map with its groups drawn, including groups that wrap
+  round the edges, a list naming each group's product term and the sum of products. Drawn when the site is
+  built, so readers need no script.
+
 ## Enable
 ```json
 "packages": {
@@ -52,6 +57,26 @@ names yourself.
 | `T` / `F` | `td` | a true / false cell (`F` is muted; in the result column `T` is green, `F` red) |
 | `diff` | `tr` | a row where two columns disagree |
 | `hot` | `tr` | a row to look at |
+
+Every `kmap…` option is a reader-facing string of the Karnaugh maps (`study.py info notation`).
+
+### Karnaugh maps
+```html
+<div class="kmap"><script type="application/json">
+  { "name": "F", "variables": ["A", "B", "C", "D"], "minterms": [0, 2, 8, 10, 5], "dontCares": [7] }
+</script></div>
+```
+| Key | Meaning |
+|---|---|
+| `variables` | 2 to 4 names, most significant first. The first half (rounded down) numbers the rows, the rest the columns |
+| `minterms`, `dontCares` | minterm numbers of the 1s and of the don't cares |
+| `values` | instead: the function column in minterm order, `"0110x0…"` (or a list) |
+| `name` | name of the function (default `F`) |
+| `groups` | left out: a smallest set of largest groups is worked out. `[{"cells": [0, 2], "label": "…"}]` draws your own (each a rectangle of 1, 2, 4, 8 or 16 cells, wrapping allowed, no 0s); `[]` draws none |
+| `expression` | `false` hides the sum of products. It is also left out when your groups do not cover every 1 |
+
+Groups differ by line pattern and number as well as colour. A wrong spec is reported by the build and
+`study.py check`. Maps are drawn at build time: markup that a page script adds later is not drawn.
 
 ## JavaScript API
 None.
