@@ -5,14 +5,13 @@
   const opts = Study.options('plot-2d');
   const M = Study.math;
   const el = M.svgEl;
-  const EPS = 1e-9;
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 
   /**
    * Plane(svg, o) draws a grid and axes into svg and returns a drawing object P.
    * o: xmin xmax ymin ymax (default −5…5), w (viewBox width), h (default keeps
    * squares square), step | stepx/stepy (grid spacing), grid, axes, labels,
-   * labelEvery / labelEveryY, labelDp.
+   * labelEvery / labelEveryY, labelDp, labelFormatX / labelFormatY (number → text).
    */
   function Plane(svg, o) {
     o = Object.assign({ xmin: -5, xmax: 5, ymin: -5, ymax: 5 }, o || {});
@@ -30,25 +29,34 @@
     P.top = el('g', { class: 'plot-top' }, svg);
     const sx = o.stepx || o.step || 1, sy = o.stepy || o.step || 1;
     const showGrid = o.grid !== false, showAxes = o.axes !== false;
-    for (let x = Math.ceil(o.xmin / sx) * sx; x <= o.xmax + EPS; x += sx) {
-      const isAxis = Math.abs(x) < EPS;
+    // tolerances and decimals follow the scale, so a plane over nanoseconds works like one over years
+    const ex = (o.xmax - o.xmin) * 1e-9, ey = (o.ymax - o.ymin) * 1e-9;
+    const marks = (lo, hi, step, eps) => {
+      const out = [];
+      for (let k = Math.ceil((lo - eps) / step); k * step <= hi + eps; k++) out.push(k * step);
+      return out;
+    };
+    for (const x of marks(o.xmin, o.xmax, sx, ex)) {
+      const isAxis = Math.abs(x) < ex;
       if (isAxis ? showAxes : showGrid) el('line', { x1: P.X(x), y1: 0, x2: P.X(x), y2: h, class: isAxis ? 'axis' : 'grid' }, P.bg);
     }
-    for (let y = Math.ceil(o.ymin / sy) * sy; y <= o.ymax + EPS; y += sy) {
-      const isAxis = Math.abs(y) < EPS;
+    for (const y of marks(o.ymin, o.ymax, sy, ey)) {
+      const isAxis = Math.abs(y) < ey;
       if (isAxis ? showAxes : showGrid) el('line', { x1: 0, y1: P.Y(y), x2: w, y2: P.Y(y), class: isAxis ? 'axis' : 'grid' }, P.bg);
     }
     if (o.labels !== false) {
-      const dp = num(o.labelDp, 2);
+      const dpFor = (step) => num(o.labelDp, Math.max(2, Math.min(20, 1 - Math.floor(Math.log10(Math.abs(step))))));
       const lx = o.labelEvery || sx * 2;
-      for (let x = Math.ceil(o.xmin / lx) * lx; x <= o.xmax + EPS; x += lx) {
-        if (Math.abs(x) < EPS) continue;
-        el('text', { x: P.X(x) + 2, y: Math.min(h - 3, Math.max(11, P.Y(0) + 12)), class: 'small' }, P.bg).textContent = M.fmt(x, dp);
+      const fx = o.labelFormatX || ((v) => M.fmt(v, dpFor(lx)));
+      for (const x of marks(o.xmin, o.xmax, lx, ex)) {
+        if (Math.abs(x) < ex) continue;
+        el('text', { x: P.X(x) + 2, y: Math.min(h - 3, Math.max(11, P.Y(0) + 12)), class: 'small' }, P.bg).textContent = fx(x);
       }
       const ly = o.labelEveryY || sy * 2;
-      for (let y = Math.ceil(o.ymin / ly) * ly; y <= o.ymax + EPS; y += ly) {
-        if (Math.abs(y) < EPS) continue;
-        el('text', { x: Math.min(w - 22, Math.max(2, P.X(0) + 3)), y: P.Y(y) - 2, class: 'small' }, P.bg).textContent = M.fmt(y, dp);
+      const fy = o.labelFormatY || ((v) => M.fmt(v, dpFor(ly)));
+      for (const y of marks(o.ymin, o.ymax, ly, ey)) {
+        if (Math.abs(y) < ey) continue;
+        el('text', { x: Math.min(w - 22, Math.max(2, P.X(0) + 3)), y: P.Y(y) - 2, class: 'small' }, P.bg).textContent = fy(y);
       }
     }
     /** Pointer event → world coordinates [x, y]. */

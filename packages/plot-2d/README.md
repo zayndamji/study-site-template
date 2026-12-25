@@ -80,7 +80,8 @@ const P = Plane(svg, { xmin: -5, xmax: 5, ymin: -4, ymax: 4 });
 Options `o`: `xmin xmax ymin ymax` (default −5…5), `w` (viewBox width), `h` (default keeps grid
 squares square), `step` or `stepx`/`stepy` (grid spacing, default 1), `grid` and `axes`
 (`false` hides them), `labels` (`false` hides tick labels), `labelEvery` / `labelEveryY`
-(default every second grid line), `labelDp` (decimals, default 2).
+(default every second grid line), `labelDp` (decimals; default 2, more when the grid step is smaller than 0.1), `labelFormatX` / `labelFormatY`
+(a function from the number to the label, e.g. `(v) => v * 1000 + " ms"`).
 
 All coordinates below are world coordinates `[x, y]`; `cls` is a class string; `g` an optional
 parent group (default `P.fg`, or `P.top` for text and handles).
