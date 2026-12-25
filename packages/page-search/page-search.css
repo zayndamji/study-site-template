@@ -1,0 +1,11 @@
+/* page-search: matching sections under the home catalog */
+.ps-results { margin-top: 36px; max-width: 46rem; }
+.ps-results h2 { font: 650 var(--step-1)/1.3 var(--f-display); margin: 0 0 6px; }
+.ps-list { list-style: none; margin: 0; padding: 0; }
+.ps-list li { margin: 0; padding: 12px 0; border-top: 1px solid var(--rule); }
+.ps-list a { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; text-decoration: none; }
+.ps-list a:hover .ps-title { text-decoration: underline; }
+.ps-title { font: 600 1rem/1.4 var(--f-display); }
+.ps-page { font: 0.75rem var(--f-mono); color: var(--muted); }
+.ps-text { margin: 4px 0 0; font-size: 0.92rem; color: var(--muted); overflow-wrap: anywhere; }
+.ps-more { margin-top: 10px; color: var(--muted); font-size: 0.92rem; }

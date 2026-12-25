@@ -1,0 +1,22 @@
+{
+  "name": "page-search",
+  "title": "Search inside pages",
+  "description": "The home page search also looks through the text of every page and links to the matching sections.",
+  "category": "home",
+  "version": "1.0.0",
+  "requires": [],
+  "css": ["page-search.css"],
+  "js": ["page-search.js"],
+  "options": {
+    "heading": { "default": "Found in the pages", "description": "Heading above the matching sections." },
+    "minLength": { "default": 2, "description": "Fewest characters typed before the page text is searched." },
+    "limit": { "default": 20, "description": "Most sections listed." },
+    "moreText": { "default": "{n} more sections match. Add a word to narrow the search.", "description": "Line shown when there are more than \"limit\" matches." },
+    "countText": { "default": "{n} matching sections", "description": "Spoken result count." },
+    "countOne": { "default": "1 matching section", "description": "Spoken result count for one match." },
+    "errorText": { "default": "The page text could not be loaded.", "description": "Shown when the index file is missing." },
+    "snippet": { "default": 140, "description": "Length of the excerpt around a match, in characters." },
+    "file": { "default": "assets/search-index.js", "description": "Index file written into the built site; loaded only when someone searches.", "private": true },
+    "kinds": { "default": null, "description": "Page kinds that are searched; null = all.", "private": true }
+  }
+}
