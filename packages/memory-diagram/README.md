@@ -27,6 +27,7 @@ It requires `code-blocks` (added automatically), which highlights the tracer's c
 | Option | Default | Meaning |
 |---|---|---|
 | `classPrefix` | `"md-"` | Prefix of host classes (`md-figure`, `md-trace`) and generated classes (`md-frame`, `md-cell`, `md-arrow`, …) |
+| `diagramLabel` | `"Diagram"` | Accessible name of a picture without a `title` |
 | `stackLabel`, `heapLabel` | `"Stack"`, `"Heap"` | Region headings |
 | `nullLabel` | `"null"` | Text in a null pointer cell |
 | `resetLabel`, `backLabel`, `nextLabel` | `"Reset"`, `"Back"`, `"Next"` | Tracer buttons |

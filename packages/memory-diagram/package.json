@@ -10,6 +10,7 @@
   "build": "build.py",
   "options": {
     "classPrefix": { "default": "md-", "description": "Prefix of the classes on hosts (<prefix>figure, <prefix>trace) and on generated elements (<prefix>frame, <prefix>cell, <prefix>arrow, …), for page CSS and scripts." },
+    "diagramLabel": { "default": "Diagram", "description": "Accessible name of a picture whose scene has no \"title\"." },
     "stackLabel": { "default": "Stack", "description": "Heading of the stack region." },
     "heapLabel": { "default": "Heap", "description": "Heading of the heap region." },
     "nullLabel": { "default": "null", "description": "Text in a pointer cell whose \"ptr\" is null (e.g. \"nullptr\", \"None\")." },

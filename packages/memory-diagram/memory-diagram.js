@@ -339,7 +339,7 @@
   function draw(scene) {
     const mk = P + 'arrow-' + (++uid);
     const svg = el('svg', Object.assign(role('svg'), { role: 'img' }));
-    if (scene.title) el('title', {}, svg).textContent = scene.title;
+    el('title', {}, svg).textContent = scene.title || t('diagramLabel');
     const defs = el('defs', {}, svg);
     [['', 'head'], ['-on', 'head on'], ['-bad', 'head bad'], ['-grow', 'head grow']].forEach(([sfx, cls]) => {
       const m = el('marker', { id: mk + sfx, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs);
