@@ -18,6 +18,12 @@
     "backLabel": { "default": "Back", "description": "Tracer: previous step." },
     "nextLabel": { "default": "Next", "description": "Tracer: next step." },
     "stepLabel": { "default": "Step {k} of {n}", "description": "Tracer status: {k} = current step, {n} = number of steps." },
-    "outputLabel": { "default": "Output", "description": "Tracer: heading of a step's printed output (the step's \"out\")." }
+    "outputLabel": { "default": "Output", "description": "Tracer: heading of a step's printed output (the step's \"out\")." },
+    "headerText": { "default": "header", "description": "Text in a block's header cell when the block gives none." },
+    "payloadText": { "default": "payload", "description": "Text in an allocated block's payload cell when the block gives none." },
+    "footerText": { "default": "footer", "description": "Text in a block's footer cell when the block gives none." },
+    "freeText": { "default": "free", "description": "Text in a free block's payload cell when the block gives none." },
+    "blockLabel": { "default": "{label}: {size} B", "description": "Brace under a labelled block; {label} and {size}." },
+    "unnamedBlockLabel": { "default": "{size} B", "description": "Brace under a block with no label; {size}." }
   }
 }

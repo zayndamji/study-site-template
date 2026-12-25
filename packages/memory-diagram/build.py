@@ -1,4 +1,4 @@
-"""memory-diagram build hooks: check JSON scenes (valid JSON, pointers name known heap objects)."""
+"""memory-diagram build hooks: check JSON scenes (valid JSON, pointers name known targets, blocks and braces)."""
 import json
 import re
 
@@ -34,6 +34,56 @@ def _pointers(scene):
             yield c
 
 
+def resolves(scene, ids, to):
+    """Whether a "ptr" names a heap object or a stack variable (the rules of resolveTarget in the script)."""
+    to = str(to)
+    if re.split(r'[#.]', to)[0] in {str(i) for i in ids}:
+        return True
+    base, cell = re.match(r'(.*?)(?:#(\d+))?\Z', to, re.S).groups()
+    frames = [f for f in scene.get('stack') or [] if isinstance(f, dict)]
+    for qualified in (False, True):
+        for f in reversed(frames):
+            for v in f.get('vars') or []:
+                if qualified:
+                    hit = any(n is not None and f'{n}.{v.get("name")}' == base for n in (f.get('id'), f.get('name')))
+                else:
+                    hit = v.get('id') is not None and str(v['id']) == base
+                if hit:
+                    return cell is None or int(cell) < len(v.get('cells') or [])
+    return False
+
+
+def _number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def block_problems(scene):
+    """Problems with the "blocks", cell "size" and "braces" of a scene's heap objects."""
+    out = []
+    for o in scene.get('heap') or []:
+        if not isinstance(o, dict):
+            continue
+        cells = o.get('cells') or o.get('fields') or []
+        count = len(cells)
+        if 'blocks' in o:
+            count = 0
+            for b in o['blocks']:
+                size = b.get('size') if isinstance(b, dict) else None
+                parts = [b.get('header', 0), b.get('footer', 0)] if isinstance(b, dict) else []
+                if not _number(size) or size <= 0 or not all(_number(x) and x >= 0 for x in parts) or sum(parts) > size:
+                    out.append(f'a block of {o.get("id")!r} needs a positive "size" no smaller than header + footer')
+                    continue
+                count += (parts[0] > 0) + (size > sum(parts)) + (parts[1] > 0)
+        for c in cells:
+            if isinstance(c, dict) and 'size' in c and not (_number(c['size']) and c['size'] > 0):
+                out.append(f'cell "size" in {o.get("id")!r} must be a positive number')
+        for b in o.get('braces') or []:
+            lo, hi = (b.get('from'), b.get('to')) if isinstance(b, dict) else (None, None)
+            if not (isinstance(lo, int) and isinstance(hi, int) and 0 <= lo <= hi < count):
+                out.append(f'a brace of {o.get("id")!r} needs "from" and "to" cell numbers within its {count} cells')
+    return out
+
+
 def check(ctx, opts, outputs):
     rx = re.compile(_SPEC.replace('{p}', re.escape(opts['classPrefix'])), re.S)
     problems = []
@@ -65,8 +115,9 @@ def check(ctx, opts, outputs):
                     problems.append(f'{where}: a heap object has no "id"')
                 for c in _pointers(sc):
                     to = c.get('ptr')
-                    if to and str(to).split('#')[0].split('.')[0] not in ids:
-                        problems.append(f'{where}' + (f' (step {k + 1})' if len(scenes) > 1 else '') + f': pointer to unknown heap object {to!r}')
+                    if to and not resolves(sc, ids, to):
+                        problems.append(f'{where}' + (f' (step {k + 1})' if len(scenes) > 1 else '') + f': pointer to unknown heap object or stack variable {to!r}')
+                problems += [f'{where}' + (f' (step {k + 1})' if len(scenes) > 1 else '') + f': {m}' for m in block_problems(sc)]
                 if sc.get('layout') != 'memory' and not any(sc.get(p) for p in ('stack', 'heap', 'tree', 'array', 'grid')):
                     problems.append(f'{where}' + (f' (step {k + 1})' if len(scenes) > 1 else '') + ': nothing to draw (no stack, heap, tree, array or grid)')
     return problems

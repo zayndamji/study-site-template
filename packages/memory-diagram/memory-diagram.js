@@ -7,7 +7,8 @@
    (steps), each holding <script type="application/json">{spec}</script>.
    Generated elements get classes <classPrefix><role> (default "md-") and
    data-md="<role>", which this package's CSS uses.
-   API: Study.memory = { draw(scene) → svg, mount(host), layoutTree(root), prefix }
+   API: Study.memory = { draw(scene) → svg, mount(host), layoutTree(root), resolveTarget(scene, ptr),
+                        expandBlocks(blocks, text), prefix }
    ========================================================================== */
 (function () {
   'use strict';
@@ -16,7 +17,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const t = (key, vals) => String(O[key] === undefined ? '' : O[key]).replace(/\{(\w+)\}/g, (m, k) => (vals && k in vals ? vals[k] : m));
   const CH = 9, CH_S = 7.6; // approximate mono character widths at 15px / 13px
-  const CELL_H = 30, MIN_CELL = 36, GAP = 10;
+  const CELL_H = 30, MIN_CELL = 36, GAP = 10, DOT_W = 14, BRACE_H = 28;
   let uid = 0;
 
   const role = (name, extra) => ({ class: P + name + (extra ? ' ' + extra : ''), 'data-md': name });
@@ -45,7 +46,86 @@
   }
   function cellWidth(c) {
     const s = cellText(c);
-    return c.ptr && !s ? MIN_CELL : cellW(s);
+    if (c.ptr) return s ? cellW(s) + DOT_W : MIN_CELL; // a value and a pointer: room for the dot beside it
+    return cellW(s);
+  }
+
+  // ---- pointer targets ------------------------------------------------------
+  /**
+   * What a "ptr" string names in a scene. Heap objects come first ("id", "id#2", "id.field"), then a
+   * stack variable's own id ("x", "x#2"), then "frame.var" ("main.arr#2"; a frame's "id" works too).
+   * With several matches the frame listed last (the newest call) wins.
+   * → { heap: id } | { frame, v, cell (or null), dangling } | null
+   */
+  function resolveTarget(scene, to) {
+    to = String(to);
+    const head = to.split(/[#.]/)[0];
+    if ((scene.heap || []).some((o) => String(o.id) === head)) return { heap: head };
+    const m = /^(.*?)(?:#(\d+))?$/.exec(to);
+    const base = m[1], cell = m[2] === undefined ? null : +m[2];
+    const frames = scene.stack || [];
+    for (const qualified of [false, true]) {
+      for (let i = frames.length - 1; i >= 0; i--) {
+        const f = frames[i], vars = f.vars || [];
+        for (let j = 0; j < vars.length; j++) {
+          const v = vars[j];
+          const hit = qualified
+            ? [f.id, f.name].some((n) => n !== undefined && n + '.' + v.name === base)
+            : v.id !== undefined && String(v.id) === base;
+          if (!hit) continue;
+          if (cell !== null && !(v.cells && cell < v.cells.length)) return null;
+          return { frame: i, v: j, cell, dangling: !!f.done };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Allocator-style blocks → proportional cells (header, payload, footer) and one brace per block. */
+  function expandBlocks(blocks, text) {
+    const cells = [], braces = [];
+    (blocks || []).forEach((b, k) => {
+      const head = b.header || 0, foot = b.footer || 0, from = cells.length;
+      const name = b.label !== undefined ? String(b.label) : 'block' + k;
+      const add = (size, value, tone, suffix) => cells.push({ size, value, tone, name: name + suffix, on: b.on, dim: b.dim });
+      const meta = (v, fallback) => (v !== undefined ? v : b.value !== undefined ? b.value : fallback);
+      if (head) add(head, meta(b.headerText, text.header), 'head', '.header');
+      const body = b.size - head - foot;
+      if (body > 0) add(body, b.text !== undefined ? b.text : b.free ? text.free : text.payload, b.free ? 'free' : undefined, '');
+      if (foot) add(foot, meta(b.footerText, text.footer), 'head', '.footer');
+      if (cells.length > from) {
+        const label = (b.label !== undefined ? text.block : text.unnamed).replace('{label}', name).replace('{size}', b.size);
+        braces.push({ from, to: cells.length - 1, label });
+      }
+    });
+    return { cells, braces };
+  }
+
+  /** A heap object with "blocks" written out as cells and braces. */
+  function expandObject(o) {
+    if (!o.blocks) return o;
+    const x = expandBlocks(o.blocks, { header: t('headerText'), payload: t('payloadText'), footer: t('footerText'), free: t('freeText'), block: t('blockLabel'), unnamed: t('unnamedBlockLabel') });
+    return Object.assign({}, o, { cells: x.cells, braces: x.braces.concat(o.braces || []) });
+  }
+
+  /** Pixels per size unit, so cells with a "size" are drawn in proportion (and their text fits). */
+  function sizeUnit(heap) {
+    let unit = 0;
+    heap.forEach((o) => (o.cells || o.fields || []).map(norm).forEach((c) => {
+      if (c.size > 0) unit = Math.max(unit, o.unit || 0, cellWidth(c) / c.size);
+    }));
+    return unit;
+  }
+
+  /** Brace levels: overlapping ranges go on separate lines. */
+  function braceLevels(braces) {
+    const levels = [];
+    return braces.map((b) => {
+      let k = 0;
+      while (levels[k] && levels[k].some((r) => b.from <= r.to && r.from <= b.to)) k++;
+      (levels[k] = levels[k] || []).push(b);
+      return k;
+    });
   }
 
   // ---- memory part: stack frames and heap objects ---------------------------
@@ -54,6 +134,7 @@
   /** Heap objects in rows, left to right; returns the size used. */
   function heapRows(heap, g, hx0, hy0, reg) {
     let hy = hy0, w = 0;
+    const unit = sizeUnit(heap);
     const byRow = new Map();
     heap.forEach((o) => { const r = o.row === undefined ? 0 : o.row; if (!byRow.has(r)) byRow.set(r, []); byRow.get(r).push(o); });
     [...byRow.keys()].sort((a, b) => a - b).forEach((r, ri) => {
@@ -67,17 +148,32 @@
         if (o.x !== undefined) hx = hx0 + o.x;
         const og = el('g', role('obj', [o.on && 'on', o.freed && 'freed', o.dim && 'dim'].filter(Boolean).join(' ')), g);
         let cx = hx;
+        const xs = [];
         if (o.label) text(og, hx, hy + 13, str(o.label), role('olabel'));
         cells.forEach((c, j) => {
-          const cw = cellWidth(c);
+          const cw = c.size > 0 ? c.size * unit : cellWidth(c);
+          xs.push([cx, cx + cw]);
           if (named && c.name !== undefined) text(og, cx + cw / 2, hy + 13 + (o.label ? 18 : 0), str(c.name), Object.assign(role('field'), { 'text-anchor': 'middle' }));
-          drawCell(og, cx, hy + top, cw, c, reg, o.index ? j : null, o.id + '#' + j, o.id + '.' + (c.name || j));
+          const box = drawCell(og, cx, hy + top, cw, c, reg, o.index ? j : null, o.id + '#' + j, o.id + '.' + (c.name || j));
+          if (named) box.named = true;
           cx += cw;
         });
         if (!cells.length) { el('rect', { x: hx, y: hy + top, width: MIN_CELL, height: CELL_H, 'data-md': 'cell' }, og); cx = hx + MIN_CELL; }
-        reg.objects.set(o.id, { x: hx, y: hy + top, w: cx - hx, h: CELL_H, freed: !!o.freed });
-        rowH = Math.max(rowH, top + CELL_H + bottom);
-        w = Math.max(w, cx - hx0);
+        reg.objects.set(o.id, { x: hx, y: hy + top, w: cx - hx, h: CELL_H, freed: !!o.freed, idx: !!o.index, named });
+        const braces = (o.braces || []).filter((b) => xs[b.from] && xs[b.to]);
+        const levels = braceLevels(braces);
+        let right = cx, under = 0;
+        braces.forEach((b, i) => {
+          const x1 = xs[b.from][0] + 2, x2 = xs[b.to][1] - 2;
+          const y = hy + top + CELL_H + (o.index ? 18 : 4) + levels[i] * BRACE_H;
+          el('path', Object.assign(role('brace'), { d: `M${x1},${y} v6 H${x2} v-6 M${(x1 + x2) / 2},${y + 6} v4` }), og);
+          const half = str(b.label).length * CH_S / 2, mid = Math.max((x1 + x2) / 2, hx0 + half);
+          text(og, mid, y + 23, str(b.label), Object.assign(role('blabel'), { 'text-anchor': 'middle' }));
+          right = Math.max(right, mid + half);
+          under = Math.max(under, (o.index ? 2 : 4) + (levels[i] + 1) * BRACE_H);
+        });
+        rowH = Math.max(rowH, top + CELL_H + bottom + under);
+        w = Math.max(w, right - hx0);
         hx = cx + (o.gap === undefined ? 48 : o.gap);
       });
       hy += rowH;
@@ -87,12 +183,20 @@
 
   function frameClass(f) { return role('frame', [f.on && 'on', f.dim && 'dim', f.done && 'done'].filter(Boolean).join(' ')); }
 
-  function drawVar(fg, v, x, y, nameRight, reg) {
+  /** Room a variable's row needs below it: index numbers, or an arrow coming in from underneath. */
+  function varExtra(v, i, j, last, reg) {
+    const index = v.cells && v.index ? 10 : 0;
+    if (reg.below.has(i + '/' + j)) return 16 + index;
+    return last ? 0 : index;
+  }
+
+  function drawVar(fg, v, x, y, nameRight, reg, at) {
     text(fg, nameRight, y + 20, str(v.name), Object.assign(role('vname'), { 'text-anchor': 'end' }));
     let cx = x;
     (v.cells ? v.cells.map(norm) : [norm(v)]).forEach((c, j) => {
       const cw = cellWidth(c);
-      drawCell(fg, cx, y, cw, Object.assign({}, c, { on: c.on || (!v.cells && v.on) }), reg, v.cells && v.index ? j : null);
+      const box = drawCell(fg, cx, y, cw, Object.assign({}, c, { on: c.on || (!v.cells && v.on) }), reg, v.cells && v.index ? j : null);
+      reg.stack.set(at + '/' + j, box);
       cx += cw;
     });
   }
@@ -109,21 +213,28 @@
       const valW = Math.max(MIN_CELL, ...stack.flatMap((f) => (f.vars || []).map(varsW)));
       fw = Math.max(nameW + valW + 32, ...stack.map((f) => str(f.name).length * CH + 24), 120);
       if (scene.regionLabels !== false) { text(g, sx, sy + 13, t('stackLabel'), role('region')); sy += 22; }
-      stack.forEach((f) => {
+      stack.forEach((f, i) => {
         const vars = f.vars || [];
-        const fh = vars.length ? 30 + vars.length * (CELL_H + 8) + 6 : 28;
+        const extra = vars.map((v, j) => varExtra(v, i, j, j === vars.length - 1, reg));
+        const fh = vars.length ? 30 + vars.length * (CELL_H + 8) + 6 + extra.reduce((a, b) => a + b, 0) : 28;
         const fg = el('g', frameClass(f), g);
         el('rect', { x: sx, y: sy, width: fw, height: fh, rx: 4 }, fg);
         if (vars.length) el('line', { x1: sx, y1: sy + 26, x2: sx + fw, y2: sy + 26, 'data-md': 'rule' }, fg);
         text(fg, sx + 10, sy + 18, str(f.name), role('fname'));
-        vars.forEach((v, k) => drawVar(fg, v, sx + 20 + nameW, sy + 32 + k * (CELL_H + 8), sx + 10 + nameW, reg));
+        let vy = sy + 32;
+        vars.forEach((v, k) => {
+          drawVar(fg, v, sx + 20 + nameW, vy, sx + 10 + nameW, reg, i + '/' + k);
+          vy += CELL_H + 8 + extra[k];
+        });
         sy += fh + GAP;
       });
       w = fw; h = sy - y0;
+      reg.stackRight = sx + fw;
     }
     // heap region
     if (heap.length) {
-      const hx0 = stack.length && !rows ? x0 + fw + 64 : x0;
+      // arrows back into the stack run down the gap: widen it when there are several
+      const hx0 = stack.length && !rows ? x0 + fw + 64 + 10 * Math.max(0, reg.stackArrows - 1) : x0;
       let hy = stack.length && rows ? y0 + h + 16 : y0;
       if (scene.regionLabels !== false) { text(g, hx0, hy + 13, t('heapLabel'), role('region')); hy += 22; }
       const r = heapRows(heap, g, hx0, hy, reg);
@@ -153,16 +264,23 @@
     let y = y0;
     const col = el('g', {}, g);
     const bg = el('rect', Object.assign(role('column'), { x: cx, y: y0, width: colW }), col);
-    if (labels && stack.length) text(g, cx - 8, y0 + 20, t('stackLabel'), Object.assign(role('region'), { 'text-anchor': 'end' }));
-    stack.forEach((f) => {
+    // the label steps down when a top address is written in the same margin
+    if (labels && stack.length) text(g, cx - 8, y0 + (addr.top !== undefined ? 34 : 20), t('stackLabel'), Object.assign(role('region'), { 'text-anchor': 'end' }));
+    stack.forEach((f, i) => {
       const vars = f.vars || [];
-      const fh = Math.max(1, vars.length) * (CELL_H + 6) + 6;
+      const extra = vars.map((v, j) => varExtra(v, i, j, j === vars.length - 1, reg));
+      const fh = Math.max(1, vars.length) * (CELL_H + 6) + 6 + extra.reduce((a, b) => a + b, 0);
       const fg = el('g', frameClass(f), g);
       el('rect', { x: cx, y, width: colW, height: fh }, fg);
       text(fg, cx + 10, y + 6 + 20, str(f.name), role('fname'));
-      vars.forEach((v, k) => drawVar(fg, v, cx + colW - 10 - varsW(v), y + 6 + k * (CELL_H + 6), cx + colW - 18 - varsW(v), reg));
+      let vy = y + 6;
+      vars.forEach((v, k) => {
+        drawVar(fg, v, cx + colW - 10 - varsW(v), vy, cx + colW - 18 - varsW(v), reg, i + '/' + k);
+        vy += CELL_H + 6 + extra[k];
+      });
       y += fh;
     });
+    reg.stackRight = cx + colW;
     const gap = scene.gap === undefined ? 70 : scene.gap;
     if (gap > 0) {
       const ax = cx + colW / 2;
@@ -194,10 +312,11 @@
   function drawCell(g, x, y, w, c, reg, index, key, key2) {
     const cg = el('g', role('cell', [c.on && 'on', c.dim && 'dim', 'ptr' in c && !c.ptr && 'null', c.junk && 'junk'].filter(Boolean).join(' ')), g);
     el('rect', { x, y, width: w, height: CELL_H }, cg);
+    if (c.tone) cg.setAttribute('class', cg.getAttribute('class') + ' ' + (c.tone === 'free' ? 'free' : 'head'));
     const s = cellText(c);
-    if (s) text(cg, x + w / 2, y + 20, s, Object.assign(role('val'), { 'text-anchor': 'middle' }));
+    if (s) text(cg, x + (w - (c.ptr ? DOT_W : 0)) / 2, y + 20, s, Object.assign(role('val'), { 'text-anchor': 'middle' }));
     if (index !== null && index !== undefined) text(g, x + w / 2, y + CELL_H + 13, String(index), Object.assign(role('idx'), { 'text-anchor': 'middle' }));
-    const box = { x, y, w, h: CELL_H };
+    const box = { x, y, w, h: CELL_H, idx: index !== null && index !== undefined };
     if (key) reg.cells.set(key, box);
     if (key2) reg.cells.set(key2, box);
     if (c.ptr) {
@@ -205,35 +324,74 @@
       el('circle', Object.assign(role('dot'), { cx: px, cy: py, r: 3.5 }), cg);
       reg.arrows.push({ x: px, y: py, to: String(c.ptr), on: c.on });
     }
+    return box;
   }
 
-  function drawArrows(g, reg, mk) {
+  /** Where an arrow enters a box from above or below: left of centre when an index or field name sits there. */
+  const entryX = (box) => box.x + (box.idx || box.named ? 7 : Math.min(box.w / 2, 18));
+
+  function drawArrows(g, reg, scene, mk) {
+    let nStack = 0;
     reg.arrows.forEach((a) => {
+      const target = resolveTarget(scene, a.to);
+      const inStack = !!target && target.frame !== undefined;
       const hash = a.to.indexOf('#') >= 0 || a.to.indexOf('.') >= 0;
-      const box = hash ? reg.cells.get(a.to) : reg.objects.get(a.to);
-      const obj = reg.objects.get(a.to.split(/[#.]/)[0]);
+      let box, obj;
+      if (inStack) box = reg.stack.get(target.frame + '/' + target.v + '/' + (target.cell || 0));
+      else {
+        box = hash ? reg.cells.get(a.to) : reg.objects.get(a.to);
+        obj = reg.objects.get(a.to.split(/[#.]/)[0]);
+      }
       if (!box) { console.warn('[study] memory-diagram: pointer to unknown target', a.to); return; }
-      let x2, y2, c1, c2;
-      const d = (u) => Math.max(24, Math.abs(u) / 2);
-      if (reg.colRight !== undefined && box.y > a.y + 6) { // memory column: down the right margin, into the right edge
+      let x2, y2, d;
+      const half = (u) => Math.max(24, Math.abs(u) / 2);
+      const curve = (c1x, c1y, c2x, c2y) => {
+        reg.maxY = Math.max(reg.maxY, 0.75 * Math.max(c1y, c2y) + 0.25 * y2 + 8);
+        return `M${a.x},${a.y} C${c1x},${c1y} ${c2x},${c2y} ${x2},${y2}`;
+      };
+      // objects lying in the straight path of a left-to-right arrow
+      const inTheWay = () => [...reg.objects.entries()].filter(([id, o]) => id !== a.to && o.x > a.x + 2 && o.x + o.w <= box.x
+        && Math.min(a.y, y2) <= o.y + o.h + 4 && Math.max(a.y, y2) >= o.y - 4).map((e) => e[1]);
+      if (inStack) {
+        const right = reg.stackRight;
+        const fromRight = a.x > right;
+        const last = (scene.stack[target.frame].vars[target.v].cells || [0]).length - 1;
+        const m = right + 24 + 10 * (nStack++ % 4);
+        reg.maxX = Math.max(reg.maxX, m);
+        if ((target.cell || 0) === last) { // into the right edge
+          x2 = box.x + box.w; y2 = box.y + box.h / 2;
+          d = fromRight ? curve(a.x - 40, a.y, x2 + 40, y2) : curve(m, a.y, m, y2);
+        } else { // other cells of an array: along the space under the row, then up into the cell
+          const gy = box.y + box.h + (box.idx ? 19 : 12);
+          const xm = fromRight ? right + 8 : right - 8;
+          x2 = entryX(box); y2 = box.y + box.h;
+          const c1 = fromRight ? `${a.x - 40},${a.y} ${xm + 24},${gy}` : `${m + 8},${a.y} ${m + 8},${gy}`;
+          d = `M${a.x},${a.y} C${c1} ${xm},${gy} L${x2 + 8},${gy} Q${x2},${gy} ${x2},${y2}`;
+          reg.maxY = Math.max(reg.maxY, gy + 8);
+        }
+      } else if (reg.colRight !== undefined && box.y > a.y + 6) { // memory column: down the right margin, into the right edge
         const m = reg.colRight + 34;
         x2 = box.x + box.w; y2 = box.y + box.h / 2;
-        c1 = [m, a.y]; c2 = [m, y2];
+        d = curve(m, a.y, m, y2);
       } else if (box.x >= a.x + 14 && !hash) { // to the right: into the left edge
         x2 = box.x; y2 = box.y + box.h / 2;
-        c1 = [a.x + d(x2 - a.x), a.y]; c2 = [x2 - d(x2 - a.x), y2];
+        const skipped = inTheWay();
+        if (skipped.length) { // go under what is in between and come up into the target
+          const low = Math.max(a.y, box.y + box.h, ...skipped.map((o) => o.y + o.h)) + (skipped.some((o) => o.idx) ? 46 : 32);
+          x2 = entryX(box); y2 = box.y + box.h;
+          d = curve(a.x + 40, low, x2 - 10, low);
+        } else d = curve(a.x + half(x2 - a.x), a.y, x2 - half(x2 - a.x), y2);
       } else if (box.y > a.y + 6) { // below: into the top
-        x2 = box.x + Math.min(box.w / 2, 18); y2 = box.y;
-        c1 = [a.x + 30, a.y + 10]; c2 = [x2, y2 - d(y2 - a.y)];
+        x2 = entryX(box); y2 = box.y;
+        d = curve(a.x + 30, a.y + 10, x2, y2 - half(y2 - a.y));
       } else { // otherwise: into the bottom, routed underneath
-        x2 = box.x + Math.min(box.w / 2, 18); y2 = box.y + box.h;
+        x2 = entryX(box); y2 = box.y + box.h;
         const low = Math.max(a.y, y2) + 34;
-        c1 = [a.x + 20, low]; c2 = [x2, low];
+        d = curve(a.x + 20, low, x2, low);
       }
-      const dangling = obj && obj.freed;
+      const dangling = inStack ? target.dangling : obj && obj.freed;
       el('path', Object.assign(role('arrow', [a.on && 'on', dangling && 'dangling'].filter(Boolean).join(' ')), {
-        d: `M${a.x},${a.y} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${x2},${y2}`,
-        'marker-end': `url(#${mk}${a.on ? '-on' : dangling ? '-bad' : ''})`,
+        d, 'marker-end': `url(#${mk}${a.on ? '-on' : dangling ? '-bad' : ''})`,
       }), g);
     });
   }
@@ -336,7 +494,8 @@
   }
 
   /** One scene → <svg>. */
-  function draw(scene) {
+  function draw(source) {
+    const scene = source.heap ? Object.assign({}, source, { heap: source.heap.map(expandObject) }) : source;
     const mk = P + 'arrow-' + (++uid);
     const svg = el('svg', Object.assign(role('svg'), { role: 'img' }));
     el('title', {}, svg).textContent = scene.title || t('diagramLabel');
@@ -346,20 +505,35 @@
       el('path', Object.assign(role('head'), { d: 'M0,0 L10,5 L0,10 z', 'data-md': cls }), m);
     });
     const g = el('g', {}, svg);
-    const reg = { cells: new Map(), objects: new Map(), arrows: [], mk };
+    const reg = { cells: new Map(), objects: new Map(), arrows: [], mk, stack: new Map(), below: new Set(), stackArrows: 0, stackRight: 0, maxX: 0, maxY: 0 };
+    // stack variables that are pointed at need their room before the frames are laid out
+    const cellsOf = (v) => v.cells || [v];
+    const allPointers = [].concat(
+      ...(scene.stack || []).map((f) => [].concat(...(f.vars || []).map(cellsOf))),
+      ...(scene.heap || []).map((o) => o.cells || o.fields || []));
+    allPointers.forEach((c) => {
+      const r = c && c.ptr ? resolveTarget(scene, c.ptr) : null;
+      if (!r || r.frame === undefined) return;
+      reg.stackArrows = Math.min(4, reg.stackArrows + 1);
+      const cells = scene.stack[r.frame].vars[r.v].cells;
+      if (cells && (r.cell || 0) < cells.length - 1) reg.below.add(r.frame + '/' + r.v);
+    });
     let y = 4, w = 0;
     if (scene.stack || scene.heap) { const r = memoryPart(scene, g, 4, y, reg); w = Math.max(w, r.w); y += r.h + 18; }
     if (scene.tree) { const r = treePart(scene, g, 4, y, mk); w = Math.max(w, r.w); y += r.h + 18; }
     if (scene.array) { const r = arrayPart(scene, g, 4, y, reg); w = Math.max(w, r.w); y += r.h + 18; }
     if (scene.grid) { const r = gridPart(scene, g, 4, y); w = Math.max(w, r.w); y += r.h + 18; }
-    drawArrows(el('g', {}, svg), reg, mk);
+    drawArrows(el('g', {}, svg), reg, scene, mk);
     // the arrows may route below or beyond the boxes: measure them when possible
-    let W = w + 12, H = y;
+    const W = Math.max(w + 12, reg.maxX + 6);
+    let H = Math.max(y, reg.maxY);
     reg.arrows.forEach((a) => { H = Math.max(H, a.y + 44); });
     svg.setAttribute('viewBox', `0 0 ${Math.ceil(W)} ${Math.ceil(H)}`);
     svg.setAttribute('width', Math.ceil(W * (scene.scale || 1)));
     svg.style.maxWidth = '100%';
     svg.style.height = 'auto';
+    // proportional blocks become unreadable when squeezed: let them scroll in their box instead
+    if ((scene.heap || []).some((o) => (o.cells || []).some((c) => c && c.size > 0))) svg.style.minWidth = Math.round(W * 0.85 * (scene.scale || 1)) + 'px';
     return svg;
   }
 
@@ -461,7 +635,7 @@
     render();
   }
 
-  Study.memory = { draw, mount, layoutTree, prefix: P };
+  Study.memory = { draw, mount, layoutTree, resolveTarget, expandBlocks, prefix: P };
   Study.define('memory-diagram', {
     enhance(root) { Study.$$(root, '.' + P + 'figure, .' + P + 'trace').forEach(mount); },
   });
