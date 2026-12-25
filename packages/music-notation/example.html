@@ -1,0 +1,101 @@
+<section class="note" id="mn-melody">
+  <h2><span class="n">01</span> A short tune</h2>
+  <p>A score is written as a line of notes such as <code>D4/q E4 F#4</code>. The figure is drawn from that
+  text, plays with a synthesised tone and lights up each note as it sounds.</p>
+  <div class="widget mn-score">
+    <div class="lbl">Listen · Eight bars in D major</div>
+    <script type="application/json">
+    { "key": "D", "time": "3/4", "tempo": 108, "title": "Morning round", "finalBar": true,
+      "music": "D4/q( F#4 A4) | B4/q. A4/e G4/q | F#4/e G4 A4 F#4 D4/q | E4/h A4/q | D5/q( C#5 B4) | A4/q. F#4/e D4/q | {3 E4/e F#4 G4} F#4/q E4/q | D4/h. |" }
+    </script>
+  </div>
+</section>
+<section class="note" id="mn-harmony">
+  <h2><span class="n">02</span> Two staves and chord names</h2>
+  <p>A grand staff can carry two voices on one staff, chord symbols above and roman numerals below, with
+  inversion figures stacked. A trailing <code>*</code> highlights a note.</p>
+  <div class="widget mn-score">
+    <div class="lbl">Listen · A cadence</div>
+    <script type="application/json">
+    { "key": "G", "time": "4/4", "tempo": 72,
+      "staves": [
+        { "clef": "treble", "voices": ["B4/q@\"G\" C5@\"C/E\" D5@\"D/F#\"* C5@\"D7\" | B4/w@\"G\" |]", "D4/q E4 A4 F#4 | G4/w |]"] },
+        { "clef": "bass", "music": "[G2 D4]/q$\"I\" [E3 C4]$\"IV6\" [F#3 D4]$\"V6\"* [D3 A3]$\"V7\" | [G2 B3]/w$\"I\" |]" }
+      ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="mn-explorer">
+  <h2><span class="n">03</span> Keys, intervals, chords and scales</h2>
+  <p>Choose a root and a kind to see it spelled, hear it and find it on the keyboard. The circle of fifths
+  orders the keys so that neighbours differ by one sharp or flat.</p>
+  <div class="widget mn-explore">
+    <div class="lbl">Explore · Intervals</div>
+    <script type="application/json">{ "kind": "interval", "root": "C4", "type": "P5" }</script>
+  </div>
+  <div class="widget mn-explore">
+    <div class="lbl">Explore · Chords</div>
+    <script type="application/json">{ "kind": "chord", "root": "D4", "type": "dominant7", "keyboard": false }</script>
+  </div>
+  <div class="widget mn-fifths">
+    <div class="lbl">Explore · Circle of fifths</div>
+    <script type="application/json">{ "key": "D" }</script>
+  </div>
+</section>
+<section class="note" id="mn-acoustics">
+  <h2><span class="n">04</span> Acoustics: frequency and wavelength</h2>
+  <p>Each step of an octave multiplies the frequency by the same factor in equal temperament, so doubling
+  the frequency halves the wavelength of the sound in air. Just and Pythagorean tunings use whole-number
+  ratios instead; compare the E above middle C in each.</p>
+  <div class="widget mn-keyboard">
+    <div class="lbl">Measure · Pitch of each key</div>
+    <script type="application/json">{ "from": "C3", "to": "C5", "temperaments": true, "marked": ["A4"] }</script>
+  </div>
+</section>
+<section class="note" id="mn-speech">
+  <h2><span class="n">05</span> Language: the rhythm of a phrase</h2>
+  <p>Speech has a beat too. Writing stressed syllables on the beat shows how a phrase is timed; the count
+  under each note says where it falls in the bar.</p>
+  <div class="widget mn-rhythm">
+    <div class="lbl">Listen · Syllables against the beat</div>
+    <script type="application/json">
+    { "time": "4/4", "tempo": 92,
+      "rhythm": "q* e e q* q | e* e q. e {3 e e e} | h* r/h |",
+      "syllables": "Rain to-mor-row af-ter-noon, bring a ny-lon coat." }
+    </script>
+  </div>
+  <div class="widget mn-rhythm">
+    <div class="lbl">Listen · Three to the beat</div>
+    <script type="text/plain">
+    time: 6/8
+    tempo: 80
+    clef: none
+    x/e x x x/q x/e | x/q x/e x/q. |
+    </script>
+  </div>
+</section>
+<section class="note" id="mn-practice">
+  <h2><span class="n">06</span> Practice</h2>
+  <p>Questions are generated from a range and a seed, so a set can be repeated or replaced. Answers are
+  kept in this browser.</p>
+  <div class="widget mn-quiz" data-id="mn-ex-note">
+    <div class="lbl">Practise · Reading notes</div>
+    <script type="application/json">{ "type": "note", "count": 6, "seed": 3, "range": ["C4", "G5"] }</script>
+  </div>
+  <div class="widget mn-quiz" data-id="mn-ex-interval">
+    <div class="lbl">Practise · Intervals by ear</div>
+    <script type="application/json">{ "type": "interval", "mode": "hear", "count": 5, "seed": 11, "types": ["M2", "M3", "P4", "P5", "P8"] }</script>
+  </div>
+  <div class="widget mn-quiz" data-id="mn-ex-write">
+    <div class="lbl">Practise · Writing notes</div>
+    <script type="application/json">{ "type": "note", "answer": "write", "count": 4, "seed": 5, "clef": "bass", "accidentals": true }</script>
+  </div>
+  <div class="widget mn-quiz" data-id="mn-ex-key">
+    <div class="lbl">Practise · Key signatures</div>
+    <script type="application/json">{ "type": "key", "count": 5, "seed": 2 }</script>
+  </div>
+  <div class="widget mn-quiz" data-id="mn-ex-rhythm">
+    <div class="lbl">Practise · Rhythms by ear</div>
+    <script type="application/json">{ "type": "rhythm", "mode": "hear", "count": 4, "seed": 9, "time": "2/4" }</script>
+  </div>
+</section>

@@ -1,0 +1,593 @@
+{
+  "name": "music-notation",
+  "title": "Music notation and theory",
+  "description": "Staff notation drawn from a short text spec with synthesised playback, a piano keyboard, interval, chord and scale explorer, circle of fifths, rhythm counting and seeded reading and ear-training exercises.",
+  "category": "widgets",
+  "version": "1.0.0",
+  "requires": [],
+  "css": [
+    "music-notation.css"
+  ],
+  "js": [
+    "theory.js",
+    "parse.js",
+    "glyphs.js",
+    "engrave.js",
+    "audio.js",
+    "exercises.js",
+    "widgets.js"
+  ],
+  "build": "build.py",
+  "options": {
+    "noteNames": {
+      "default": "letter",
+      "description": "Note naming system: \"letter\" (C D E … B), \"german\" (H for B natural, B for B flat) or \"solfege\" (fixed do: Do Re Mi … Si). A widget's \"noteNames\" key overrides it."
+    },
+    "letterNames": {
+      "default": [
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "A",
+        "B"
+      ],
+      "description": "The seven names used by the \"letter\" system, from C."
+    },
+    "germanNames": {
+      "default": [
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "A",
+        "H"
+      ],
+      "description": "The seven names used by the \"german\" system, from C."
+    },
+    "solfegeNames": {
+      "default": [
+        "Do",
+        "Re",
+        "Mi",
+        "Fa",
+        "Sol",
+        "La",
+        "Si"
+      ],
+      "description": "The seven names used by the \"solfege\" system, from C."
+    },
+    "staffSize": {
+      "default": 9,
+      "description": "Height of one staff space in CSS pixels; scales the whole engraving."
+    },
+    "play": {
+      "default": true,
+      "description": "Show play buttons under scores (a spec's \"play\": false hides one)."
+    },
+    "tempo": {
+      "default": 96,
+      "description": "Default beats per minute. The beat is the metre's: a quarter in 4/4, a dotted quarter in 6/8, a half in 2/2."
+    },
+    "volume": {
+      "default": 0.7,
+      "description": "Initial playback volume, 0 to 1; the reader's choice is remembered."
+    },
+    "metronome": {
+      "default": false,
+      "description": "Whether the metronome box starts ticked."
+    },
+    "a4": {
+      "default": 440,
+      "description": "Frequency of the A above middle C in Hz (the tuning reference)."
+    },
+    "temperament": {
+      "default": "equal",
+      "description": "Tuning used for sound and frequencies: \"equal\", \"just\" or \"pythagorean\"."
+    },
+    "speedOfSound": {
+      "default": 343,
+      "description": "Speed of sound in metres per second for the wavelength readout."
+    },
+    "readout": {
+      "default": [
+        "note",
+        "frequency",
+        "wavelength"
+      ],
+      "description": "What a keyboard shows for a pressed key: any of \"note\", \"frequency\", \"wavelength\"."
+    },
+    "keyLabels": {
+      "default": "c",
+      "description": "Names printed on piano keys: \"none\", \"c\" (every C) or \"all\"."
+    },
+    "playLabel": {
+      "default": "Play",
+      "description": "Play button."
+    },
+    "stopLabel": {
+      "default": "Stop",
+      "description": "Stop button."
+    },
+    "countInHint": { "default": "One bar of clicks comes first. The clicks then keep the beat under the rhythm.", "description": "Shown with a rhythm to recognise by ear; empty = none." },
+    "listenLabel": {
+      "default": "Listen",
+      "description": "Play button in an ear-training question."
+    },
+    "tempoLabel": {
+      "default": "Tempo",
+      "description": "Tempo field label."
+    },
+    "volumeLabel": {
+      "default": "Volume",
+      "description": "Volume slider label."
+    },
+    "metronomeLabel": {
+      "default": "Metronome",
+      "description": "Metronome checkbox label."
+    },
+    "noAudio": {
+      "default": "This browser cannot play sound.",
+      "description": "Shown when the browser has no Web Audio."
+    },
+    "errorLabel": {
+      "default": "This music figure could not be drawn: {message}",
+      "description": "Shown in place of a widget with a bad spec; {message} is the parser's message."
+    },
+    "scrollLabel": {
+      "default": "Music notation, scrolls sideways",
+      "description": "Name of a score that is wider than the page."
+    },
+    "orLabel": {
+      "default": "or",
+      "description": "Joins two spellings of the same key or signature."
+    },
+    "keyboardLabel": {
+      "default": "Piano keyboard. Arrow keys move between keys.",
+      "description": "Name of the piano keyboard."
+    },
+    "keyboardScrollLabel": {
+      "default": "Piano keyboard, scrolls sideways",
+      "description": "Name of the keyboard's scrolling box when the keys do not fit."
+    },
+    "keyboardHint": {
+      "default": "Press a key to hear it and see it on the staff.",
+      "description": "Keyboard readout before any key is pressed."
+    },
+    "noteLabel": {
+      "default": "note",
+      "description": "Readout label."
+    },
+    "frequencyLabel": {
+      "default": "frequency",
+      "description": "Readout label."
+    },
+    "wavelengthLabel": {
+      "default": "wavelength",
+      "description": "Readout label."
+    },
+    "hertz": {
+      "default": "{value} Hz",
+      "description": "Frequency with unit."
+    },
+    "metres": {
+      "default": "{value} m",
+      "description": "Wavelength with unit."
+    },
+    "centsLabel": {
+      "default": "from equal temperament",
+      "description": "Readout label when another temperament is chosen."
+    },
+    "cents": {
+      "default": "{value} cents",
+      "description": "Difference in cents."
+    },
+    "temperamentLabel": {
+      "default": "Temperament (tonic {tonic})",
+      "description": "Label of the temperament menu."
+    },
+    "emptyStaff": {
+      "default": "Empty staff",
+      "description": "Accessible name of the keyboard's staff before a key is pressed."
+    },
+    "rootLabel": {
+      "default": "From",
+      "description": "Explorer: root note menu."
+    },
+    "intervalLabel": {
+      "default": "Interval",
+      "description": "Explorer: interval menu."
+    },
+    "chordLabel": {
+      "default": "Chord",
+      "description": "Explorer: chord menu."
+    },
+    "scaleLabel": {
+      "default": "Scale or mode",
+      "description": "Explorer: scale menu."
+    },
+    "inversionLabel": {
+      "default": "Position",
+      "description": "Explorer: inversion menu."
+    },
+    "notesLabel": {
+      "default": "notes",
+      "description": "Explorer readout label."
+    },
+    "nameLabel": {
+      "default": "name",
+      "description": "Explorer readout label."
+    },
+    "semitonesLabel": {
+      "default": "semitones",
+      "description": "Explorer readout label."
+    },
+    "ratioLabel": {
+      "default": "frequency ratio",
+      "description": "Explorer readout label."
+    },
+    "stepsLabel": {
+      "default": "steps in semitones",
+      "description": "Explorer readout label."
+    },
+    "chordFull": {
+      "default": "{root} {quality}, {inversion}",
+      "description": "A chord's full name."
+    },
+    "circleLabel": {
+      "default": "Circle of fifths. Arrow keys move round the circle.",
+      "description": "Name of the circle of fifths."
+    },
+    "minorToggle": {
+      "default": "Show minor keys",
+      "description": "Button that switches the circle's selection to minor keys."
+    },
+    "minorShort": {
+      "default": "{note}m",
+      "description": "Minor key inside the circle."
+    },
+    "noSigns": {
+      "default": "no sharps or flats",
+      "description": "An empty key signature."
+    },
+    "oneSharp": {
+      "default": "1 sharp ({list})",
+      "description": "One sharp."
+    },
+    "oneFlat": {
+      "default": "1 flat ({list})",
+      "description": "One flat."
+    },
+    "sharps": {
+      "default": "{n} sharps ({list})",
+      "description": "Several sharps."
+    },
+    "flats": {
+      "default": "{n} flats ({list})",
+      "description": "Several flats."
+    },
+    "keyLabel": {
+      "default": "key",
+      "description": "Circle readout label."
+    },
+    "relativeMinorLabel": {
+      "default": "relative minor",
+      "description": "Circle readout label."
+    },
+    "relativeMajorLabel": {
+      "default": "relative major",
+      "description": "Circle readout label."
+    },
+    "neighboursLabel": {
+      "default": "neighbouring keys",
+      "description": "Circle readout label."
+    },
+    "keyName": {
+      "default": "{tonic} {mode}",
+      "description": "A key's name."
+    },
+    "intervalName": {
+      "default": "{quality} {number}",
+      "description": "An interval's name."
+    },
+    "askNote": {
+      "default": "Name this note.",
+      "description": "Exercise prompt."
+    },
+    "askInterval": {
+      "default": "Name this interval.",
+      "description": "Exercise prompt."
+    },
+    "askTriad": {
+      "default": "What kind of chord is this?",
+      "description": "Exercise prompt."
+    },
+    "askScale": {
+      "default": "Which scale is this?",
+      "description": "Exercise prompt."
+    },
+    "askKeyMajor": {
+      "default": "Which major key has this signature?",
+      "description": "Exercise prompt."
+    },
+    "askKeyMinor": {
+      "default": "Which minor key has this signature?",
+      "description": "Exercise prompt."
+    },
+    "askRhythm": {
+      "default": "Which count matches this rhythm?",
+      "description": "Exercise prompt."
+    },
+    "hearNote": {
+      "default": "A C sounds, then a second note in the same octave. Which note is the second?",
+      "description": "Ear-training prompt."
+    },
+    "hearInterval": {
+      "default": "Which interval do you hear?",
+      "description": "Ear-training prompt."
+    },
+    "hearTriad": {
+      "default": "What kind of chord do you hear?",
+      "description": "Ear-training prompt."
+    },
+    "hearScale": {
+      "default": "Which scale do you hear?",
+      "description": "Ear-training prompt."
+    },
+    "hearRhythm": {
+      "default": "Which rhythm do you hear?",
+      "description": "Ear-training prompt."
+    },
+    "writeNote": {
+      "default": "Write {note} on the staff ({clef}).",
+      "description": "Write-the-note prompt."
+    },
+    "writeInterval": {
+      "default": "Write the note a {interval} above {note}.",
+      "description": "Write-the-interval prompt."
+    },
+    "staffInputLabel": {
+      "default": "Note on the staff. Up and down arrows move it; Enter checks.",
+      "description": "Accessible name of the staff input."
+    },
+    "staffInputHelp": {
+      "default": "Click a line or space, or focus the staff and use the arrow keys (b flat, n natural, # sharp).",
+      "description": "Instructions above the staff input."
+    },
+    "flatLabel": {
+      "default": "♭ flat",
+      "description": "Accidental button."
+    },
+    "naturalLabel": {
+      "default": "♮ natural",
+      "description": "Accidental button."
+    },
+    "sharpLabel": {
+      "default": "♯ sharp",
+      "description": "Accidental button."
+    },
+    "checkLabel": {
+      "default": "Check",
+      "description": "Check button."
+    },
+    "signatureOnly": {
+      "default": "Key signature with {signs}",
+      "description": "Accessible name of a key-signature question (it must not name the key)."
+    },
+    "scoreLine": {
+      "default": "Question {number} of {total}. {right} right of {answered} answered.",
+      "description": "Progress line."
+    },
+    "rightText": {
+      "default": "Correct: {answer}.",
+      "description": "Feedback."
+    },
+    "wrongText": {
+      "default": "Not quite. The answer is {answer}.",
+      "description": "Feedback."
+    },
+    "prevLabel": {
+      "default": "Previous",
+      "description": "Button."
+    },
+    "nextLabel": {
+      "default": "Next",
+      "description": "Button."
+    },
+    "resetLabel": {
+      "default": "Start again",
+      "description": "Clears the answers."
+    },
+    "newSetLabel": {
+      "default": "New questions",
+      "description": "Generates the next set from the following seed."
+    },
+    "rightMark": {
+      "default": "✓",
+      "description": "Mark on the right choice."
+    },
+    "wrongMark": {
+      "default": "✗",
+      "description": "Mark on a wrong choice."
+    },
+    "optionLabel": {
+      "default": "Rhythm {n}",
+      "description": "Label of a rhythm choice."
+    },
+    "modeNames": {
+      "default": {
+        "major": "major",
+        "minor": "minor",
+        "dorian": "dorian",
+        "phrygian": "phrygian",
+        "lydian": "lydian",
+        "mixolydian": "mixolydian",
+        "aeolian": "aeolian",
+        "locrian": "locrian",
+        "ionian": "ionian"
+      },
+      "description": "Mode words used in key names."
+    },
+    "intervalNumbers": {
+      "default": [
+        "unison",
+        "second",
+        "third",
+        "fourth",
+        "fifth",
+        "sixth",
+        "seventh",
+        "octave",
+        "ninth",
+        "tenth",
+        "eleventh",
+        "twelfth",
+        "thirteenth"
+      ],
+      "description": "Interval size words, from 1."
+    },
+    "intervalQualities": {
+      "default": {
+        "P": "perfect",
+        "M": "major",
+        "m": "minor",
+        "A": "augmented",
+        "d": "diminished",
+        "AA": "doubly augmented",
+        "dd": "doubly diminished"
+      },
+      "description": "Interval quality words."
+    },
+    "chordNames": {
+      "default": {
+        "major": "major",
+        "minor": "minor",
+        "diminished": "diminished",
+        "augmented": "augmented",
+        "major7": "major seventh",
+        "dominant7": "dominant seventh",
+        "minor7": "minor seventh",
+        "half-diminished7": "half-diminished seventh",
+        "diminished7": "diminished seventh",
+        "minor-major7": "minor-major seventh"
+      },
+      "description": "Chord quality words."
+    },
+    "scaleNames": {
+      "default": {
+        "major": "major",
+        "natural-minor": "natural minor",
+        "harmonic-minor": "harmonic minor",
+        "melodic-minor": "melodic minor (ascending)",
+        "ionian": "ionian",
+        "dorian": "dorian",
+        "phrygian": "phrygian",
+        "lydian": "lydian",
+        "mixolydian": "mixolydian",
+        "aeolian": "aeolian",
+        "locrian": "locrian",
+        "major-pentatonic": "major pentatonic",
+        "minor-pentatonic": "minor pentatonic",
+        "blues": "blues",
+        "whole-tone": "whole tone",
+        "chromatic": "chromatic"
+      },
+      "description": "Scale and mode words."
+    },
+    "inversionNames": {
+      "default": [
+        "root position",
+        "first inversion",
+        "second inversion",
+        "third inversion"
+      ],
+      "description": "Chord positions."
+    },
+    "temperamentNames": {
+      "default": {
+        "equal": "equal",
+        "just": "just intonation",
+        "pythagorean": "Pythagorean"
+      },
+      "description": "Temperament menu entries."
+    },
+    "clefNames": {
+      "default": {
+        "treble": "treble clef",
+        "bass": "bass clef",
+        "alto": "alto clef",
+        "tenor": "tenor clef",
+        "treble-8": "treble clef an octave down",
+        "none": "rhythm line"
+      },
+      "description": "Clef names used in prompts."
+    },
+    "countWords": {
+      "default": {
+        "and": "&",
+        "e": "e",
+        "a": "a",
+        "trip": "trip",
+        "let": "let",
+        "la": "la",
+        "li": "li",
+        "ta": "ta",
+        "other": "·"
+      },
+      "description": "Syllables for counting parts of a beat."
+    },
+    "descriptionWords": {
+      "default": {
+        "clefs": {
+          "treble": "treble clef",
+          "bass": "bass clef",
+          "alto": "alto clef",
+          "tenor": "tenor clef",
+          "treble-8": "treble clef sounding an octave lower",
+          "none": "rhythm line"
+        },
+        "durations": {
+          "w": "whole",
+          "h": "half",
+          "q": "quarter",
+          "e": "eighth",
+          "s": "sixteenth"
+        },
+        "accidentals": {
+          "-2": "double flat",
+          "-1": "flat",
+          "0": "",
+          "1": "sharp",
+          "2": "double sharp"
+        },
+        "modes": {
+          "major": "major",
+          "ionian": "ionian",
+          "minor": "minor",
+          "dorian": "dorian",
+          "phrygian": "phrygian",
+          "lydian": "lydian",
+          "mixolydian": "mixolydian",
+          "aeolian": "aeolian",
+          "locrian": "locrian"
+        },
+        "descKey": "{tonic} {mode}",
+        "descTime": "{time} time",
+        "descStaff": "Staff {n}: {clef}.",
+        "descOne": "{clef}",
+        "descVoice": "Voice {n}:",
+        "descBar": "Bar {n}: {notes}.",
+        "descNote": "{pitch} {duration}",
+        "descChord": "chord {pitches} {duration}",
+        "descRest": "{duration} rest",
+        "descDotted": "dotted {duration}",
+        "descTied": "{note}, tied",
+        "descTuplet": "{note} in a group of {n}",
+        "descRhythm": "{duration} note"
+      },
+      "description": "Words for the text description that names each score for screen readers. A key you give replaces that whole entry."
+    }
+  }
+}

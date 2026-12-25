@@ -77,6 +77,7 @@ all come from the page list.
 | `signals` | Waveforms, spectra and aliasing, frequency response, timing diagrams and convolution, with SI units and log axes |
 | `equations` | TeX equations converted to MathML when the site is built: fractions, sums, matrices, aligned steps, numbering, macros |
 | `circuits` | Circuit schematics from a short description, with DC and AC solving, and logic gates with truth tables |
+| `music-notation` | Staff notation with playback, piano keyboard, intervals, chords and scales, rhythm counts, ear training |
 | `page-search` | The home page search also looks inside pages and links to matching sections |
 | `home-progress` | Review meters on the home page |
 | `resume-link` | "Continue: …" link to the last page read |
