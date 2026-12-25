@@ -1,0 +1,84 @@
+/* signals: signal, spectrum, frequency-response, timing and convolution plots (see README.md).
+   Series differ by dash pattern and marker shape as well as colour. */
+:root { --sig-1: var(--term); --sig-2: var(--bad); --sig-3: var(--ok); --sig-4: var(--warn-ink); }
+
+.sig .sig-controls { align-items: flex-end; margin-top: 0; }
+.sig .sig-field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--term); min-height: 28px; width: 100%; }
+.sig .sig-field output { font: 600 0.85rem var(--f-mono); color: var(--ink); }
+.sig .sig-panes { min-width: 0; }
+.sig .sig-pane { margin: 0 0 6px; min-width: 0; }
+.sig svg.sig-svg { display: block; max-width: 100%; height: auto; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.sig .sig-pane svg { cursor: crosshair; }
+.sig svg.sig-square { margin-inline: auto; cursor: default; }
+
+.sig svg text { fill: var(--ink); font: 12px var(--f-math); stroke: none; }
+.sig svg text.sig-tick { fill: var(--muted); }
+.sig svg text.sig-title { fill: var(--muted); font-size: 13px; }
+.sig svg text.sig-note { fill: var(--ink); }
+.sig svg text.halo { stroke: var(--surface); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+.sig .sig-grid { stroke: var(--rule); stroke-width: 1; }
+.sig .sig-grid.minor { stroke-opacity: 0.5; }
+.sig .sig-axis { stroke: var(--muted); stroke-width: 1.3; }
+.sig .sig-guide { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.sig .sig-limit { stroke: var(--ink); stroke-opacity: 0.6; stroke-width: 1; stroke-dasharray: 8 3 2 3; }
+
+/* series: --sc is the colour */
+.sig .sig-s1 { --sc: var(--sig-1); }
+.sig .sig-s2 { --sc: var(--sig-2); }
+.sig .sig-s3 { --sc: var(--sig-3); }
+.sig .sig-s4 { --sc: var(--sig-4); }
+.sig .sig-sum, .sig .sig-ink { --sc: var(--ink); }
+.sig .sig-line { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; }
+.sig .sig-line.sig-s2 { stroke-dasharray: 8 4; }
+.sig .sig-line.sig-s3 { stroke-dasharray: 2 3; stroke-width: 2.4; }
+.sig .sig-line.sig-s4 { stroke-dasharray: 10 3 2 3; }
+.sig .sig-line.sig-sum { stroke-width: 2.6; }
+.sig .sig-line.sig-limit { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 8 3 2 3; }
+.sig .sig-line.sig-none { display: none; }
+.sig .sig-stem { stroke: var(--sc); stroke-width: 1.8; }
+.sig .sig-stem.faint { stroke-opacity: 0.35; }
+.sig .sig-mark { fill: var(--sc); stroke: var(--surface); stroke-width: 0.8; }
+.sig .sig-mark.faint { fill-opacity: 0.35; }
+.sig .sig-mark.hollow { fill: none; stroke: var(--sc); stroke-width: 1.6; }
+.sig .sig-mark.big { fill: none; stroke: var(--sc); stroke-width: 2; transform-box: fill-box; transform-origin: center; transform: scale(1.7); vector-effect: non-scaling-stroke; }
+.sig .sig-area { fill: var(--sig-3); fill-opacity: 0.25; stroke: var(--sig-3); stroke-width: 1.5; }
+.sig .sig-pole { stroke: var(--sig-1); stroke-width: 2.4; fill: none; }
+.sig .sig-zero { stroke: var(--sig-2); stroke-width: 2.2; fill: none; }
+.sig .sig-circle { fill: none; stroke: var(--muted); stroke-dasharray: 4 3; }
+
+.sig .sig-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 8px; padding: 0; font-size: 0.9rem; }
+.sig .sig-legend li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.sig .sig-swatch { flex: none; overflow: visible; }
+.sig .sig-roots { margin: 2px 0 10px; font: 0.85rem var(--f-mono); color: var(--muted); text-align: center; }
+
+.sig .sig-group { margin: 8px 0 0; }
+.sig .sig-cursor-row { display: flex; gap: 10px; align-items: flex-end; }
+.sig .sig-cursor-row .sig-field { flex: 1 1 auto; }
+.sig .sig-play { min-width: 5.5rem; }
+.sig .sig-read { margin: 4px 0 0; font: 0.85rem/1.5 var(--f-mono); color: var(--ink); overflow-wrap: anywhere; min-height: 1.5em; }
+.sig .sig-summary { margin: 10px 0 0; font-size: 0.95rem; color: var(--muted); }
+.sig .sig-error { color: var(--bad); }
+
+/* timing */
+.sig .sig-timing-row { display: flex; align-items: flex-start; min-width: 0; }
+.sig .sig-names { flex: none; }
+.sig .sig-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+.sig .sig-scroll:focus-visible { outline: 2px solid var(--term); outline-offset: 2px; }
+.sig .sig-scroll svg.sig-svg { max-width: none; touch-action: pan-x pan-y; }
+.sig svg text.sig-lane-name { font: 600 12px var(--f-mono); }
+.sig svg text.sig-bus-label { font: 11px var(--f-mono); }
+.sig .sig-wave { fill: none; stroke: var(--sig-1); stroke-width: 2; stroke-linejoin: round; }
+.sig .sig-wave.z { stroke: var(--muted); stroke-dasharray: 5 3; }
+.sig .sig-wave-x { stroke: var(--muted); stroke-width: 1.4; }
+.sig .sig-hatch { stroke: var(--muted); stroke-width: 1.6; }
+.sig .sig-bus { fill: var(--term-soft); stroke: var(--sig-1); stroke-width: 1.6; }
+.sig .sig-arrow { fill: none; stroke: var(--sig-2); stroke-width: 1.6; }
+.sig .sig-head { fill: var(--sig-2); stroke: none; }
+.sig .sig-arrows { margin: 6px 0; font-size: 0.9rem; color: var(--muted); }
+
+@media print {
+  .sig .sig-controls, .sig .sig-cursor-row { display: none; }
+  .sig .sig-pane, .sig .sig-timing-row { break-inside: avoid; }
+  .sig .sig-scroll { overflow: visible; }
+  .sig .sig-scroll svg.sig-svg { max-width: 100%; height: auto; }
+}

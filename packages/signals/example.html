@@ -1,0 +1,133 @@
+<section class="note" id="sig-wave">
+  <h2><span class="n">01</span> Two tones that beat</h2>
+  <p>Two pure tones close in pitch add to a wave whose loudness rises and falls at the difference of
+  their frequencies. Move the sliders, then hover, touch or use the cursor slider to read values.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Sum of two tones</div>
+    <script type="application/json">
+    { "kind": "wave", "t": [0, 0.02], "sum": true, "yLabel": "Pressure", "yUnit": "Pa",
+      "params": [
+        { "name": "f1", "label": "First tone", "value": 440, "min": 200, "max": 800, "step": 10, "unit": "Hz" },
+        { "name": "f2", "label": "Second tone", "value": 550, "min": 200, "max": 800, "step": 10, "unit": "Hz" } ],
+      "signals": [
+        { "type": "sine", "freq": "f1", "amp": 0.2, "label": "First tone" },
+        { "type": "sine", "freq": "f2", "amp": 0.2, "label": "Second tone" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-pulse">
+  <h2><span class="n">02</span> A repeating pulse</h2>
+  <p>A shape that is no standard wave can be written as an expression in <span class="m"><i>t</i></span>.
+  Here a made-up heartbeat-like trace repeats once a period.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · A beating trace</div>
+    <script type="application/json">
+    { "kind": "wave", "t": [0, 2.4], "yUnit": "V", "yLabel": "Voltage",
+      "params": [ { "name": "rate", "label": "Beats per minute", "value": 75, "min": 40, "max": 160, "step": 1 } ],
+      "signal": { "type": "expr", "label": "Trace",
+        "fn": "0.001 * exp(-((mod(t, 60/rate) - 0.3) / 0.015)^2) + 0.00025 * exp(-((mod(t, 60/rate) - 0.55) / 0.05)^2)" } }
+    </script>
+  </div>
+  <div class="widget sig">
+    <div class="lbl">Try it · Samples of a decaying oscillation</div>
+    <script type="application/json">
+    { "kind": "wave", "mode": "discrete", "fs": 1000, "t": [0, 0.04], "yLabel": "Value",
+      "signals": [
+        { "type": "expr", "fn": "exp(-t/0.012) * sin(tau*100*t)", "label": "Damped tone" },
+        { "type": "step", "delay": 0.02, "amp": 0.5, "label": "Step" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-spectrum">
+  <h2><span class="n">03</span> What a recording contains</h2>
+  <p>The discrete Fourier transform shows which frequencies make up a block of samples. A tone that does
+  not fit the block a whole number of times spreads into its neighbours; a window reduces the spread.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Two notes and a window</div>
+    <script type="application/json">
+    { "kind": "spectrum", "fs": 8000, "n": 256, "windows": true, "window": "hann", "magnitude": "db",
+      "f": [0, 2000], "phase": true,
+      "signals": [ { "type": "cosine", "freq": 440, "amp": 1 }, { "type": "sine", "freq": 1250, "amp": 0.3 } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-alias">
+  <h2><span class="n">04</span> Sampling too slowly</h2>
+  <p>A vibration measured with too few samples a second looks like a slower one. Lower the sampling rate
+  below twice the frequency and watch the dashed curve through the same points.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Aliasing</div>
+    <script type="application/json">
+    { "kind": "spectrum", "sampling": true, "fs": 100, "fsRange": [20, 200], "fsStep": 1, "n": 128,
+      "signal": { "type": "sine", "freq": 37, "amp": 1 } }
+    </script>
+  </div>
+  <div class="widget sig">
+    <div class="lbl">Given lines of a chord</div>
+    <script type="application/json">
+    { "kind": "spectrum", "phase": true,
+      "lines": [ { "f": 262, "amp": 1 }, { "f": 330, "amp": 0.8, "phase": 30 }, { "f": 392, "amp": 0.6, "phase": -60 } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-response">
+  <h2><span class="n">05</span> How a filter responds</h2>
+  <p>A second-order low-pass filter, such as the one before a loudspeaker or a data logger. The damping
+  ratio decides whether the gain peaks near the corner and whether a step overshoots.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Low-pass filter</div>
+    <script type="application/json">
+    { "kind": "response", "plots": ["magnitude", "phase", "pz", "step"],
+      "params": [
+        { "name": "f0", "label": "Corner frequency", "value": 1000, "min": 100, "max": 10000, "step": 100, "unit": "Hz", "log": true },
+        { "name": "zeta", "label": "Damping ratio", "value": 0.3, "min": 0.05, "max": 2, "step": 0.05 } ],
+      "num": ["(2*pi*f0)^2"], "den": [1, "4*pi*zeta*f0", "(2*pi*f0)^2"], "f": [10, 100000] }
+    </script>
+  </div>
+  <div class="widget sig">
+    <div class="lbl">A moving average of four readings</div>
+    <script type="application/json">
+    { "kind": "response", "domain": "z", "fs": 100, "xScale": "linear", "plots": ["magnitude", "phase", "pz", "impulse"],
+      "b": [0.25, 0.25, 0.25, 0.25], "a": [1] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-timing">
+  <h2><span class="n">06</span> A sensor read on a two-wire style bus</h2>
+  <p>A controller sends an address and reads one byte back. The hatched stretch is a value nobody can
+  rely on; the dashed middle line is a line that nothing drives.</p>
+  <div class="widget sig">
+    <div class="lbl">Timing · Read cycle</div>
+    <script type="application/json">
+    { "kind": "timing", "cycles": 16, "period": 0.0000025,
+      "lanes": [
+        { "name": "CLK", "clock": true },
+        { "name": "SELECT", "bits": "1100000000000011" },
+        { "name": "DATA", "bits": "zz01101xzz110110" },
+        { "name": "BYTE", "bus": [ { "from": 2, "to": 8, "label": "address" }, { "from": 10, "to": 16, "label": "0x6F" } ] } ],
+      "markers": [ { "at": 2, "label": "start" }, { "at": 10, "label": "reply" } ],
+      "arrows": [
+        { "from": ["SELECT", 2], "to": ["DATA", 3], "label": "wake" },
+        { "from": ["CLK", 8], "to": ["CLK", 10], "label": "turnaround" } ] }
+    </script>
+  </div>
+</section>
+<section class="note" id="sig-conv">
+  <h2><span class="n">07</span> Smoothing by convolution</h2>
+  <p>The output of a smoothing rule is a sum of products: flip the weights, slide them along the data and
+  add. Press Play or drag the shift.</p>
+  <div class="widget sig">
+    <div class="lbl">Try it · Weighted running sum</div>
+    <script type="application/json">
+    { "kind": "convolve", "x": { "values": [1, 3, 2, 4, 1], "start": 0 }, "h": { "values": [0.5, 0.3, 0.2] } }
+    </script>
+  </div>
+  <div class="widget sig">
+    <div class="lbl">Try it · A pulse through a slow sensor</div>
+    <script type="application/json">
+    { "kind": "convolve", "mode": "continuous", "t": [0, 5],
+      "x": { "type": "pulse", "width": 2, "support": [0, 2] },
+      "h": { "type": "exp", "tau": 0.6, "support": [0, 3] } }
+    </script>
+  </div>
+</section>
