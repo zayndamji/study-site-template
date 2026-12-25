@@ -349,11 +349,10 @@ def bundle(ctx: Ctx):
     for f in extra_js:
         js.append(f'/* site: {f} */\n' + (ctx.site_dir / f).read_text(encoding='utf-8'))
     css_s, js_s = '\n'.join(css), '\n'.join(js)
-    for mode in (cfg['theme'].get('tokens') or {}).values():
-        for name in mode or {}:
-            name = name if name.startswith('--') else '--' + name
-            if f'var({name}' not in css_s and f'var({name}' not in js_s:
-                ctx.warn(f'theme token "{name}" is not used by any stylesheet (names: docs/configuration.md, Theme tokens)')
+    tokens = {n if n.startswith('--') else '--' + n: 1 for mode in (cfg['theme'].get('tokens') or {}).values() for n in mode or {}}
+    for name in tokens:
+        if f'var({name}' not in css_s and f'var({name}' not in js_s:
+            ctx.warn(f'theme token "{name}" is not used by any stylesheet (names: docs/configuration.md, Theme tokens)')
     if cfg['build'].get('cacheBust', True):
         ctx.asset_version = hashlib.sha256((css_s + js_s).encode()).hexdigest()[:10]
     ctx.extra_assets['assets/study.css'] = css_s.encode()
@@ -657,7 +656,8 @@ def build(site_dir: Path, force=False, quiet=False, out_dir=None, copy_static=Tr
             if rel in ctx.outputs:
                 raise StudyError(f'two pages would both be written to {rel} (a package page and another page)')
             ctx.outputs[rel] = text
-    for p in ctx.packages:
+    # packages that inspect the finished pages ("finalizeLast": true, e.g. a privacy scan) go after all that write them
+    for p in sorted(ctx.packages, key=lambda p: bool(p.meta.get('finalizeLast'))):
         fn = p.hook('finalize')
         if fn:
             fn(ctx, p.options, ctx.outputs)

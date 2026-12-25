@@ -125,6 +125,11 @@ package's merged options) first.
 | `check(ctx, opts, outputs)` | by `study.py check` | list of problem strings |
 | `after_write(ctx, opts)` | once, after the output folder is written (`build` only, not `check`); for work on the finished folder, e.g. packaging it for a host | — |
 
+Order: every page's `content` hooks run first, then `render_home` and its hooks, then `extra_pages`, then `finalize`, each in
+package order. A package that must see the pages as they will be written (a scan) sets `"finalizeLast": true` in its
+`package.json`. Elements left out of a variant (`data-only`, `data-except`) are removed after `finalize`; a package that
+collects text there runs `studylib.build.strip_variant` on it first.
+
 Useful `ctx` members:
 
 - `ctx.config` (merged site.json), `ctx.kinds`, `ctx.groups`, `ctx.pages`,

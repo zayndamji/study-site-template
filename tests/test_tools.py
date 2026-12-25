@@ -158,6 +158,16 @@ class Build(SiteCase):
             self.build(d)
 
 
+class Order(SiteCase):
+    def test_privacy_sees_text_other_packages_add_later(self):
+        late = {'package.json': json.dumps({'name': 'late', 'title': 'L', 'description': 'd', 'category': 'site', 'build': 'build.py'}),
+                'build.py': "def finalize(ctx, opts, outputs):\n    outputs['index.html'] += 'sec' + 'ret-word'\n"}
+        d = self.site(files={f'packages/late/{k}': v for k, v in late.items()},
+                      packages={'privacy': {'forbid': ['secret-word']}, 'late': {}})
+        with self.assertRaisesRegex(StudyError, 'secret-word'):
+            self.build(d)
+
+
 class Text(unittest.TestCase):
     def test_fmt(self):
         self.assertEqual(fmt('{id} {x} {{n}} {n:03d} { a: b }', id='7', n=5), '7 {x} {n} 005 { a: b }')
