@@ -1,0 +1,27 @@
+{
+  "name": "equations",
+  "title": "Equations",
+  "description": "Maths written in TeX is typeset at build time as MathML: fractions, roots, sums and integrals with limits, matrices, aligned steps, numbered equations and references. Readers need no script.",
+  "category": "content",
+  "version": "1.0.0",
+  "requires": [],
+  "css": ["equations.css"],
+  "js": ["equations.js"],
+  "build": "build.py",
+  "options": {
+    "macros": { "default": {}, "private": true, "description": "Site-wide TeX macros, e.g. {\"\\\\R\": \"\\\\mathbb{R}\", \"\\\\E\": \"\\\\mathbb{E}\\\\left[#1\\\\right]\"}; #1…#9 are arguments. A page adds its own with \"texMacros\" in its front matter." },
+    "colors": { "default": {}, "private": true, "description": "Extra names for \\color and \\textcolor, name to CSS colour, e.g. {\"input\": \"var(--term)\"}. red, green, blue, orange and gray already follow the theme." },
+    "numbering": { "default": "marked", "private": true, "description": "\"marked\": display equations are numbered only if they carry data-number or \\tag. \"all\": every display <div class=\"tex\"> is numbered unless data-number=\"none\" or \\notag." },
+    "autoNumber": { "default": "{count}", "private": true, "description": "The automatic number; {count} counts equations on the page, {num} and {badge} are the page's own number (e.g. \"{num}.{count}\")." },
+    "numberFormat": { "default": "({n})", "private": true, "description": "How a number is shown beside its equation; {n}." },
+    "numberLabel": { "default": "Equation", "private": true, "description": "Word read by screen readers before an equation number; empty = none." },
+    "refText": { "default": "({n})", "private": true, "description": "Text of an empty <a class=\"eqref\"> link; {n} is the equation number." },
+    "refMissing": { "default": "(?)", "private": true, "description": "Text of an eqref link whose equation is missing (also reported by check)." },
+    "errorLabel": { "default": "Formula error:", "private": true, "description": "Shown before the source of a formula that could not be converted." },
+    "bracketDelimiters": { "default": false, "private": true, "description": "Also convert \\(…\\) (inline) and \\[…\\] (display) in page text." },
+    "dollarDelimiters": { "default": false, "private": true, "description": "Also convert $…$ (inline) and $$…$$ (display) in page text; write \\$ for a dollar sign. Off by default because pages about money or shell commands use $." },
+    "fontCss": { "default": "https://fonts.googleapis.com/css2?family=STIX+Two+Math&display=swap", "private": true, "description": "Stylesheet URL of a maths font, added only when the site already loads web fonts (theme.fonts.css); empty = none." },
+    "font": { "default": "", "private": true, "description": "CSS font list for formulas; empty = installed maths fonts (STIX Two Math, Cambria Math, Latin Modern Math), then the theme's --f-math. Put a font with an OpenType MATH table first." },
+    "scrollLabel": { "default": "Equation, scrolls sideways", "description": "Accessible name of a formula that is wider than the screen and scrolls." }
+  }
+}

@@ -1,0 +1,72 @@
+/* equations: MathML Core styling and fixes for differences between browsers. */
+math {
+  /* fonts with an OpenType MATH table first: without one, brackets and roots cannot grow */
+  font-family: var(--tx-font, "STIX Two Math", "Cambria Math", "Latin Modern Math", var(--f-math), math);
+  font-size: 1.08em;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+}
+math mtext { font-family: var(--f-body); }
+math mi, math mo, math mn { white-space: nowrap; }
+h1 math, h2 math, h3 math { font-size: 1em; }
+.q-opts math, button math { pointer-events: none; }
+
+/* display equations: centred, scrolling inside their own box when too wide */
+.tx-display { display: flex; align-items: center; gap: 12px; margin: 16px 0; }
+.tx-scroll { display: flex; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 6px 2px; }
+.tx-scroll > math { flex: none; margin: 0 auto; font-size: 1.18em; }
+.tx-num { flex: none; font-family: var(--f-math); color: var(--muted); font-variant-numeric: lining-nums; }
+.tx-numbered:target { background: var(--term-soft); border-radius: var(--radius-sm); }
+.eqref { white-space: nowrap; }
+/* an inline formula wider than its line (class set by equations.js) */
+.tx-inline.tx-wide { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+
+/* tables: browsers ignore columnalign, so alignment is CSS; the prefixed value is Chromium's and WebKit's */
+math mtd.tx-l { text-align: left; text-align: -webkit-left; }
+math mtd.tx-r { text-align: right; text-align: -webkit-right; }
+math mtd.tx-c { text-align: center; text-align: -webkit-center; }
+math mtd { padding: 0.25em 0.4em; }
+math .tx-align mtd { padding: 0.3em 0; }
+math .tx-align mtd.tx-gap { padding-left: 2em; }
+math .tx-gather mtd { padding: 0.3em 0; }
+math .tx-cases mtd { padding: 0.2em 1em 0.2em 0; }
+math .tx-cases mtd:first-child { padding-left: 0.3em; }
+math .tx-small mtd { padding: 0.1em 0.25em; }
+math .tx-small { font-size: 0.8em; }
+math mtd.tx-vl { border-left: 1px solid currentColor; }
+math mtd.tx-vr { border-right: 1px solid currentColor; }
+math mtr.tx-hl > mtd { border-top: 1px solid currentColor; }
+math mtr.tx-hb > mtd { border-bottom: 1px solid currentColor; }
+math .tx-array { border-collapse: collapse; }
+
+math mo.tx-vec { font-size: 0.7em; math-depth: add(0); }
+math .tx-overline { border-top: 0.06em solid currentColor; padding-top: 0.12em; }
+math .tx-underline { border-bottom: 0.06em solid currentColor; padding-bottom: 0.12em; }
+math .tx-boxed { border: 1px solid currentColor; padding: 0.25em 0.35em; }
+math .tx-cancel, math .tx-bcancel, math .tx-xcancel {
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.8px), var(--bad) 50%, transparent calc(50% + 0.8px));
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+math .tx-bcancel { background-image: linear-gradient(to bottom right, transparent calc(50% - 0.8px), var(--bad) 50%, transparent calc(50% + 0.8px)); }
+math .tx-xcancel {
+  background-image: linear-gradient(to top right, transparent calc(50% - 0.8px), var(--bad) 50%, transparent calc(50% + 0.8px)),
+    linear-gradient(to bottom right, transparent calc(50% - 0.8px), var(--bad) 50%, transparent calc(50% + 0.8px));
+}
+math mtext.tx-b { font-weight: 700; }
+math mtext.tx-i { font-style: italic; }
+math mtext.tx-sf { font-family: var(--f-display); }
+math mtext.tx-tt { font-family: var(--f-mono); }
+
+/* a formula that could not be converted: visible, with its source */
+.tx-error { background: var(--bad-soft); border: 1px solid var(--bad); border-radius: var(--radius-sm); padding: 1px 6px; overflow-wrap: anywhere; }
+.tx-error.tx-display { display: block; padding: 8px 10px; }
+.tx-error code { background: none; white-space: pre-wrap; font-family: var(--f-mono); font-size: 0.85em; }
+.tx-error-label { color: var(--bad); font: 600 var(--step--1) var(--f-display); }
+
+@media print {
+  .tx-scroll, .tx-inline.tx-wide { overflow: visible; }
+  .tx-display { break-inside: avoid; }
+}

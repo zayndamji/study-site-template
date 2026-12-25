@@ -75,6 +75,7 @@ all come from the page list.
 | `discussion` | Discussion prompts, close reading with notes, timelines, argument maps, position tables, citations and bibliographies |
 | `distributions` | Probability distributions with adjustable parameters, shaded probabilities, quantiles, approximations and random samples |
 | `signals` | Waveforms, spectra and aliasing, frequency response, timing diagrams and convolution, with SI units and log axes |
+| `equations` | TeX equations converted to MathML when the site is built: fractions, sums, matrices, aligned steps, numbering, macros |
 | `page-search` | The home page search also looks inside pages and links to matching sections |
 | `home-progress` | Review meters on the home page |
 | `resume-link` | "Continue: …" link to the last page read |

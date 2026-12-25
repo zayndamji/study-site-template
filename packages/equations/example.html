@@ -1,0 +1,57 @@
+<section class="note" id="eq-basics">
+  <h2><span class="n">01</span> Formulas in running text</h2>
+  <p>A formula in a sentence, such as <span class="tex">ax^2+bx+c=0</span> with
+     <span class="tex">a \ne 0</span>, stays on its line. Its roots are
+     <span class="tex">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</span>, and a small one can use
+     <span class="tex">\tfrac{1}{2}mv^2</span> or <span class="tex">v=\dfrac{d}{t}</span>.</p>
+  <div class="tex" id="eq-quadratic" data-number="auto">x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}</div>
+  <p>Equation <a class="eqref" href="#eq-quadratic"></a> follows by completing the square.</p>
+</section>
+
+<section class="note" id="eq-calculus">
+  <h2><span class="n">02</span> Sums, limits and <span class="tex">\int e^{x}\,dx</span></h2>
+  <div class="tex" id="eq-gauss" data-number="auto">\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}</div>
+  <div class="tex">\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6} \qquad \lim_{h\to 0}\frac{\sin h}{h}=1</div>
+  <div class="tex">\begin{aligned}
+    (x+h)^2 - x^2 &amp;= x^2 + 2xh + h^2 - x^2 \\
+      &amp;= h\,(2x + h) \\
+      &amp;\approx 2xh \quad\text{when $h$ is small}
+  \end{aligned}</div>
+</section>
+
+<section class="note" id="eq-algebra">
+  <h2><span class="n">03</span> Matrices and cases</h2>
+  <div class="tex">A\mathbf{x}=\begin{pmatrix}2 &amp; -1 \\ -1 &amp; 2\end{pmatrix}
+    \begin{bmatrix}x_1 \\ x_2\end{bmatrix}, \qquad \det A = \begin{vmatrix}2 &amp; -1\\-1 &amp; 2\end{vmatrix}=3</div>
+  <div class="tex">\left(\begin{array}{cc|c} 1 &amp; 0 &amp; 3 \\ 0 &amp; 1 &amp; -2 \end{array}\right)
+    \quad |x| = \begin{cases} x &amp; \text{if } x \ge 0, \\ -x &amp; \text{if } x &lt; 0. \end{cases}</div>
+</section>
+
+<section class="note" id="eq-sciences">
+  <h2><span class="n">04</span> Physics, chemistry, statistics</h2>
+  <div class="tex">\nabla\times\vec{E} = -\frac{\partial \vec{B}}{\partial t}, \qquad \hat H\psi = E\psi,
+    \qquad i\hbar\,\dot\psi = \hat H \psi</div>
+  <div class="tex">K_\mathrm{a} = \frac{[\mathrm{H^+}]\,[\mathrm{A^-}]}{[\mathrm{HA}]}, \qquad
+    \mathrm{pH} = -\log_{10}[\mathrm{H^+}], \qquad {}^{14}_{\phantom{1}6}\mathrm{C} \to {}^{14}_{\phantom{1}7}\mathrm{N} + e^- + \bar{\nu}_e</div>
+  <div class="tex">\operatorname{Var}(X)=\mathbb{E}\left[(X-\mu)^2\right], \qquad
+    \Pr(A \mid B)=\frac{\Pr(B \mid A)\,\Pr(A)}{\Pr(B)}</div>
+  <div class="tex">P(K=k)=\binom{n}{k}p^k(1-p)^{n-k}, \qquad \widehat{p} \pm 1.96\sqrt{\frac{\widehat{p}(1-\widehat{p})}{n}}</div>
+  <div class="tex">\mathrm{total}(x) = \sum_{i=1}^{n} w_i x_i + \sum_{j=1}^{m} v_j \left(x_j - \bar{x}\right)^2 + \lambda \lVert w \rVert^2 + \mu \lVert v \rVert^2 + \text{a constant that depends only on the data}</div>
+  <div class="tex" data-number="auto">\underbrace{1+1+\cdots+1}_{n\text{ terms}} = n,\quad
+    \overline{z}\,z=|z|^2,\quad \forall \varepsilon&gt;0\ \exists \delta&gt;0,\quad
+    f\colon \mathcal{X}\xrightarrow{\ \text{map}\ } \mathfrak{g}</div>
+  <div class="tex">\boxed{E=mc^2} \quad \frac{\cancel{2}x}{\cancel{2}y} \quad \color{blue}{\text{price}} = 100\,\% \cdot \$5 \quad a \not\equiv b \pmod{n}</div>
+</section>
+
+<section class="note" id="eq-check">
+  <h2><span class="n">05</span> In a question</h2>
+  <div class="widget quiz" data-id="equations-demo-quiz">
+    <div class="quiz-head"><div class="lbl">Self-check</div></div>
+    <div class="q" data-answer="b">
+      <div class="q-prompt">What is the derivative of <span class="tex">x^3</span>?</div>
+      <div class="q-opts"><button data-v="a"><span class="tex">x^2</span></button><button data-v="b"><span class="tex">3x^2</span></button></div>
+      <div class="q-feedback" hidden></div>
+      <template class="q-explain">By the power rule, <span class="tex">\frac{d}{dx}x^n = nx^{n-1}</span>.</template>
+    </div>
+  </div>
+</section>
