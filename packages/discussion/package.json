@@ -1,0 +1,426 @@
+{
+  "name": "discussion",
+  "title": "Reading and discussion",
+  "description": "Discussion prompts with private saved responses, close-reading passages with numbered lines and notes, timelines, argument maps, positions tables, citations, footnotes and a bibliography.",
+  "category": "content",
+  "version": "1.0.0",
+  "requires": [],
+  "css": [
+    "discussion.css"
+  ],
+  "js": [
+    "discussion.js"
+  ],
+  "build": "build.py",
+  "demoOptions": {
+    "exportAll": true,
+    "bibliographyPage": "bibliography.html"
+  },
+  "options": {
+    "responses": {
+      "default": true,
+      "description": "Show a private response box under every .ds-prompt (needs JavaScript). A prompt turns it off with data-response=\"false\"."
+    },
+    "responseRows": {
+      "default": 5,
+      "description": "Starting height of the response box in lines (it grows with the text). Override: data-rows."
+    },
+    "wordCount": {
+      "default": true,
+      "description": "Show a word count under each response box."
+    },
+    "copyButton": {
+      "default": true,
+      "description": "Show a Copy button on each prompt."
+    },
+    "downloadButton": {
+      "default": true,
+      "description": "Show a button that downloads one response as a .txt file."
+    },
+    "exportAll": {
+      "default": false,
+      "description": "Add the \"all my responses\" buttons at the end of every unit page that has prompts. Or place <div class=\"ds-export\"></div> yourself."
+    },
+    "privacyNote": {
+      "default": "Your text is saved only in this browser. It is not sent anywhere; download a copy to keep it.",
+      "description": "Note under each response box; empty = none."
+    },
+    "responseLabel": {
+      "default": "Your response",
+      "description": "Label of the response box."
+    },
+    "responsePlaceholder": {
+      "default": "Write here…",
+      "description": "Placeholder of the response box; empty = none."
+    },
+    "followupsLabel": {
+      "default": "Follow-ups",
+      "description": "Label put before a .ds-followups list; empty = none."
+    },
+    "wordOne": {
+      "default": "1 word",
+      "description": "Word count for one word."
+    },
+    "wordMany": {
+      "default": "{n} words",
+      "description": "Word count; {n}."
+    },
+    "copyLabel": {
+      "default": "Copy",
+      "description": "Copy button."
+    },
+    "downloadLabel": {
+      "default": "Download .txt",
+      "description": "Download button."
+    },
+    "copiedMessage": {
+      "default": "Copied.",
+      "description": "Status after copying."
+    },
+    "copyFailedMessage": {
+      "default": "Copying did not work; select the text and copy it yourself.",
+      "description": "Status when the browser refuses the clipboard."
+    },
+    "emptyMessage": {
+      "default": "Nothing written yet.",
+      "description": "Status when Copy or Download is pressed with nothing written."
+    },
+    "downloadedMessage": {
+      "default": "Download started.",
+      "description": "Status after a download."
+    },
+    "saveFailedMessage": {
+      "default": "This browser is not saving your text. Copy or download it before leaving.",
+      "description": "Warning when storage is blocked or full."
+    },
+    "exportCopyLabel": {
+      "default": "Copy all my responses",
+      "description": "Button of .ds-export."
+    },
+    "exportDownloadLabel": {
+      "default": "Download all my responses",
+      "description": "Button of .ds-export."
+    },
+    "exportGroupLabel": {
+      "default": "All responses on this page",
+      "description": "Accessible name of the .ds-export buttons."
+    },
+    "exportNoResponse": {
+      "default": "(no response)",
+      "description": "Written in the combined text for an unanswered prompt."
+    },
+    "fileName": {
+      "default": "responses-{name}.txt",
+      "description": "Name of a downloaded file; {name} is the prompt's data-id or the page id."
+    },
+    "printBlank": {
+      "default": true,
+      "description": "Print an empty writing box under a prompt that has no response."
+    },
+    "verseEvery": {
+      "default": 5,
+      "description": "Passages with data-kind=\"verse\": show every n-th line number (0 = none). Override: data-every."
+    },
+    "proseEvery": {
+      "default": 1,
+      "description": "Other passages: show every n-th paragraph number (0 = none). Override: data-every."
+    },
+    "notePlacement": {
+      "default": "margin",
+      "description": "\"margin\": on wide screens a one-column passage opens its notes beside the text; \"below\": always under the line."
+    },
+    "lineLabel": {
+      "default": "Line {n}",
+      "description": "Heading of a note in a verse passage; {n}."
+    },
+    "paragraphLabel": {
+      "default": "Paragraph {n}",
+      "description": "Heading of a note in a prose passage; {n}."
+    },
+    "lineNoteLabel": {
+      "default": "Note {n}, {line}",
+      "description": "Accessible name of the mark of a note attached to a whole line (data-line); {n}, {line}."
+    },
+    "showNotesLabel": {
+      "default": "Show all notes",
+      "description": "Button that opens every note of a passage."
+    },
+    "hideNotesLabel": {
+      "default": "Hide all notes",
+      "description": "Button that closes them."
+    },
+    "timelineLabel": {
+      "default": "Timeline",
+      "description": "Accessible name of a timeline without a \"label\"."
+    },
+    "timelineFilter": {
+      "default": true,
+      "description": "Show lane filter buttons on timelines with two or more lanes (a spec's \"filter\" overrides it)."
+    },
+    "filterGroupLabel": {
+      "default": "Show lanes",
+      "description": "Accessible name of the filter buttons."
+    },
+    "filterStatus": {
+      "default": "{shown} of {total} events shown",
+      "description": "Announced after filtering; {shown}, {total}."
+    },
+    "timelineDuration": {
+      "default": true,
+      "description": "Show the length of a span in years."
+    },
+    "durationOne": {
+      "default": "1 year",
+      "description": "Length of a one-year span."
+    },
+    "durationMany": {
+      "default": "{n} years",
+      "description": "Length of a span; {n}."
+    },
+    "showCE": {
+      "default": "auto",
+      "description": "Write CE after years: true, false, or \"auto\" (only in a timeline that also has BCE dates)."
+    },
+    "eraBce": {
+      "default": "{year} BCE",
+      "description": "A year before the common era."
+    },
+    "eraCe": {
+      "default": "{year} CE",
+      "description": "A year of the common era, when shown."
+    },
+    "circaFormat": {
+      "default": "c. {date}",
+      "description": "An approximate date."
+    },
+    "rangeFormat": {
+      "default": "{from} – {to}",
+      "description": "A span of dates."
+    },
+    "monthFormat": {
+      "default": "{month} {year}",
+      "description": "A date with a month."
+    },
+    "dayFormat": {
+      "default": "{day} {month} {year}",
+      "description": "A full date."
+    },
+    "months": {
+      "default": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ],
+      "description": "The twelve month names."
+    },
+    "argumentTypes": {
+      "default": {
+        "claim": {
+          "label": "Claim",
+          "relation": "",
+          "mark": "◆",
+          "line": "solid"
+        },
+        "reason": {
+          "label": "Reason",
+          "relation": "supports",
+          "mark": "+",
+          "line": "solid"
+        },
+        "objection": {
+          "label": "Objection",
+          "relation": "challenges",
+          "mark": "−",
+          "line": "dashed"
+        },
+        "rebuttal": {
+          "label": "Rebuttal",
+          "relation": "answers",
+          "mark": "↩",
+          "line": "dotted"
+        },
+        "evidence": {
+          "label": "Evidence",
+          "relation": "backs up",
+          "mark": "●",
+          "line": "double"
+        }
+      },
+      "description": "Node types of an argument map: {type: {label, relation, mark, line: solid|dashed|dotted|double}}. Add or rename types here."
+    },
+    "argmapLabel": {
+      "default": "Argument map",
+      "description": "Accessible name of a map without a \"label\"."
+    },
+    "branchOne": {
+      "default": "1 response",
+      "description": "Toggle over one child node."
+    },
+    "branchMany": {
+      "default": "{n} responses",
+      "description": "Toggle over several child nodes; {n}."
+    },
+    "tableLabel": {
+      "default": "Comparison table",
+      "description": "Accessible name of a .ds-positions table without a <caption>."
+    },
+    "referencesFile": {
+      "default": "references.json",
+      "description": "The site's reference file, relative to the content folder.",
+      "private": true
+    },
+    "citationStyle": {
+      "default": "numbered",
+      "description": "\"numbered\", \"author-year\", \"author-page\", or a preset you add to stylePresets.",
+      "private": true
+    },
+    "appendReferences": {
+      "default": true,
+      "description": "On a page with citations and no <!-- references --> marker, add the list at the end.",
+      "private": true
+    },
+    "referencesHeading": {
+      "default": "References",
+      "description": "Heading of the reference list; empty = none.",
+      "private": true
+    },
+    "footnotesHeading": {
+      "default": "Notes",
+      "description": "Heading of the footnote list; empty = none.",
+      "private": true
+    },
+    "footnoteLabel": {
+      "default": "Footnote {n}",
+      "description": "Accessible name of a footnote mark; {n}.",
+      "private": true
+    },
+    "footnoteBack": {
+      "default": "Back to the text",
+      "description": "Accessible name of a footnote's back link.",
+      "private": true
+    },
+    "andWord": {
+      "default": "and",
+      "description": "Joins the last two names.",
+      "private": true
+    },
+    "etAl": {
+      "default": "et al.",
+      "description": "Stands for further names.",
+      "private": true
+    },
+    "citeEtAlFrom": {
+      "default": 3,
+      "description": "Shorten a citation to the first name from this many authors (0 = never).",
+      "private": true
+    },
+    "listEtAlFrom": {
+      "default": 8,
+      "description": "Shorten a reference list entry from this many authors (0 = never).",
+      "private": true
+    },
+    "noDate": {
+      "default": "n.d.",
+      "description": "Year of a work without one.",
+      "private": true
+    },
+    "showUrls": {
+      "default": true,
+      "description": "Print an entry's http(s) url after it.",
+      "private": true
+    },
+    "bibliographyPage": {
+      "default": "",
+      "description": "File name (e.g. \"bibliography.html\") of a page listing every reference; empty = none.",
+      "private": true
+    },
+    "bibliographyTitle": {
+      "default": "Bibliography",
+      "description": "Title of that page.",
+      "private": true
+    },
+    "bibliographyLink": {
+      "default": "All references",
+      "description": "Link under each page's list to that page; empty = none.",
+      "private": true
+    },
+    "citedOnLabel": {
+      "default": "Cited on:",
+      "description": "Before the pages that cite a work, on the bibliography page; empty = leave out.",
+      "private": true
+    },
+    "reportUnused": {
+      "default": false,
+      "description": "study.py check reports references that no page cites.",
+      "private": true
+    },
+    "stylePresets": {
+      "default": {
+        "numbered": {
+          "numbered": true,
+          "open": "[",
+          "close": "]",
+          "sep": "; ",
+          "item": "{n}<<, {loc}>>",
+          "narrative": "{authors} [{n}<<, {loc}>>]",
+          "pageFormat": "p. {page}",
+          "pagesFormat": "pp. {page}",
+          "entries": {
+            "book": "<<{authors}. >>*{title}*.<< {edition} ed.>><< {place}:>><< {publisher}>><<, {year}>>.",
+            "article": "<<{authors}. >>“{title}.”<< *{container}*>><< {volume}>><<({issue})>><<, {year}>><<, pp. {pages}>>.",
+            "chapter": "<<{authors}. >>“{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}>><<, {year}>>.",
+            "web": "<<{authors}. >>“{title}.”<< *{container}*>><<, {year}>>.",
+            "other": "<<{authors}. >>*{title}*.<< *{container}*>><< {publisher}>><<, {year}>>."
+          }
+        },
+        "author-year": {
+          "numbered": false,
+          "yearSuffix": true,
+          "open": "(",
+          "close": ")",
+          "sep": "; ",
+          "item": "{authors} {year}<<, {loc}>>",
+          "narrative": "{authors} ({year}<<, {loc}>>)",
+          "pageFormat": "p. {page}",
+          "pagesFormat": "pp. {page}",
+          "entries": {
+            "book": "<<{authors}. >>{year}. *{title}*.<< {edition} ed.>><< {place}:>><< {publisher}.>>",
+            "article": "<<{authors}. >>{year}. “{title}.”<< *{container}*>><< {volume}>><<({issue})>><<, pp. {pages}>>.",
+            "chapter": "<<{authors}. >>{year}. “{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}.>>",
+            "web": "<<{authors}. >>{year}. “{title}.”<< *{container}*>>.",
+            "other": "<<{authors}. >>{year}. *{title}*.<< *{container}*>><< {publisher}>>."
+          }
+        },
+        "author-page": {
+          "numbered": false,
+          "addTitle": true,
+          "open": "(",
+          "close": ")",
+          "sep": "; ",
+          "item": "{authors}<< {loc}>>",
+          "narrative": "{authors}<< ({loc})>>",
+          "pageFormat": "{page}",
+          "pagesFormat": "{page}",
+          "entries": {
+            "book": "<<{authors}. >>*{title}*.<< {edition} ed.>><< {place}:>><< {publisher}>><<, {year}>>.",
+            "article": "<<{authors}. >>“{title}.”<< *{container}*>><< {volume}>><<({issue})>><<, {year}>><<, pp. {pages}>>.",
+            "chapter": "<<{authors}. >>“{title}.”<< In *{container}*>><<, ed. {editors}>><<, pp. {pages}>>.<< {place}:>><< {publisher}>><<, {year}>>.",
+            "web": "<<{authors}. >>“{title}.”<< *{container}*>><<, {year}>>.",
+            "other": "<<{authors}. >>*{title}*.<< *{container}*>><< {publisher}>><<, {year}>>."
+          }
+        }
+      },
+      "description": "Citation styles. Override single templates, e.g. {\"numbered\": {\"entries\": {\"book\": \"…\"}}}. {field} is replaced, <<…>> is dropped when a field inside is empty, *…* is italic.",
+      "private": true
+    }
+  }
+}

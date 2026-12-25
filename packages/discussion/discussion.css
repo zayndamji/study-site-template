@@ -1,0 +1,151 @@
+/* discussion: prompts, passages, timelines, argument maps, positions tables, references. */
+
+/* ---------- prompts ---------- */
+.ds-prompt { margin: 24px 0; padding: 16px 18px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); }
+.ds-prompt .ds-q { font-size: var(--step-1); line-height: 1.45; margin: 0 0 10px; }
+.ds-context { color: var(--muted); font-size: 0.95em; }
+.ds-context > :last-child { margin-bottom: 10px; }
+.ds-followups-label { font: 600 0.8rem var(--f-display); color: var(--muted); margin: 0 0 4px; }
+.ds-followups { margin-bottom: 12px; padding-inline-start: 1.3em; }
+.ds-response-label { display: block; font: 650 0.85rem var(--f-display); color: var(--term); margin: 12px 0 5px; }
+.ds-response { display: block; width: 100%; max-width: 100%; resize: vertical; font: 1rem/1.55 var(--f-body); padding: 10px 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.ds-bar, .ds-export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.ds-export { margin: 28px 0; }
+.ds-count { font: 0.8rem var(--f-mono); color: var(--muted); margin-inline-end: auto; }
+.ds-status { font: 0.85rem var(--f-display); color: var(--muted); }
+.ds-status:empty { display: none; }
+.ds-privacy { margin: 8px 0 0; font: 0.8rem/1.5 var(--f-display); color: var(--muted); }
+.ds-print { display: none; }
+
+/* ---------- passages ---------- */
+.ds-passage { margin: 26px 0; position: relative; }
+.ds-passage .ds-title, .ds-passage figcaption { font: 650 1rem var(--f-display); color: var(--ink); margin: 0 0 12px; }
+.ds-col { min-width: 0; margin-bottom: 16px; overflow-wrap: break-word; }
+.ds-col > * { margin: 0 0 4px; padding-inline-start: 2.6rem; position: relative; }
+.ds-col > .ds-unit::before { content: ""; position: absolute; inset-inline-start: 0; top: 0.25em; width: 1.9rem; text-align: end; font: 0.75rem/1.65 var(--f-mono); color: var(--muted); direction: ltr; }
+.ds-col > .ds-unit[data-show]::before { content: attr(data-n); }
+.ds-passage:not([data-kind="verse"]) .ds-col > p { margin-bottom: 14px; }
+/* verse: a wrapped line hangs under its start */
+.ds-passage[data-kind="verse"] .ds-col > .ds-unit { padding-inline-start: 4rem; text-indent: -1.4rem; }
+.ds-passage[data-kind="verse"] .ds-col > .ds-unit::before { text-indent: 0; }
+.ds-col > .ds-break { margin-top: 18px; }
+.ds-col > .ds-notewrap { padding-inline-start: 2.6rem; margin: 0; text-indent: 0; }
+.ds-anchor { color: inherit; text-decoration: underline dotted var(--term); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+.ds-anchor[aria-expanded="true"] { background: var(--term-soft); text-decoration-style: solid; }
+.ds-mk { font: 650 0.7em var(--f-mono); color: var(--term); padding-inline: 2px; }
+.ds-anchor-line { display: inline-block; text-decoration: none; text-indent: 0; margin-inline-start: 4px; min-width: 24px; text-align: start; }
+.ds-note { margin: 6px 0 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--term-soft); font-size: 0.93em; line-height: 1.55; text-indent: 0; scroll-margin-top: 80px; }
+.ds-note > :last-child { margin-bottom: 0; }
+.ds-note-head { font: 600 0.75rem var(--f-mono); color: var(--muted); margin: 0 0 4px; }
+.ds-note-n { color: var(--term); }
+.ds-js .ds-note:not(.ds-open) { display: none; }
+.ds-passage-bar { display: flex; justify-content: flex-end; }
+@media (min-width: 700px) {
+  .ds-passage.ds-cols-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-content: start; }
+  .ds-passage.ds-cols-2 > * { grid-column: 1 / -1; }
+  .ds-passage.ds-cols-2 > .ds-col { display: contents; }
+  .ds-passage.ds-cols-2 > .ds-col > * { grid-row: calc(var(--r, 1) + 1); grid-column: var(--c); }
+  .ds-passage.ds-cols-2 > figcaption, .ds-passage.ds-cols-2 > .ds-title { grid-row: 1; }
+  .ds-passage.ds-cols-2 > .ds-passage-bar { grid-row: 1000; margin-top: 12px; }
+}
+@media screen and (min-width: 1200px) {
+  .ds-margin .ds-notewrap { float: right; clear: right; width: 15rem; margin-inline-end: -17rem; padding: 0; }
+  .ds-margin .ds-note { margin-top: 0; }
+}
+
+/* ---------- timelines ---------- */
+.ds-timeline { margin: 26px 0; }
+.ds-tl-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.ds-lane-btn[aria-pressed="true"]::before { content: "✓ "; }
+.ds-lane-btn[aria-pressed="false"] { color: var(--muted); border-style: dashed; }
+.ds-tl-list { list-style: none; margin: 0; padding: 0; }
+.ds-tl-lanes, .ds-tl-list > li { display: grid; grid-template-columns: 6.5rem repeat(var(--lanes, 1), minmax(0, 1fr)); column-gap: 10px; }
+.ds-tl-lanes { font: 650 0.8rem var(--f-display); color: var(--term); border-bottom: 2px solid var(--rule); padding-bottom: 6px; margin-bottom: 10px; }
+.ds-tl-list > li { margin: 0 0 10px; align-items: start; }
+.ds-tl-list > li.ds-off { display: none; }
+.ds-ev-date { grid-column: 1; grid-row: 1; margin: 0; padding-top: 8px; font: 600 0.75rem/1.5 var(--f-mono); color: var(--muted); }
+.ds-ev-dur { display: block; font-weight: 400; }
+.ds-ev-card { grid-column: var(--lane, 2); grid-row: 1; min-width: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow-wrap: break-word; }
+.ds-approx .ds-ev-card { border-style: dashed; }
+.ds-span .ds-ev-card { border-inline-start: 5px double var(--term); }
+.ds-ev-card p { margin: 0; line-height: 1.45; }
+.ds-ev-title { font: 650 0.92rem/1.35 var(--f-display); }
+.ds-ev-text { font-size: 0.9rem; color: var(--muted); margin-top: 3px !important; }
+/* the lane name is read out everywhere; it is drawn only where the column headings are not */
+.ds-ev-lane { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ds-ev-card { position: relative; }
+.ds-tl-stack .ds-tl-lanes { display: none; }
+.ds-tl-stack .ds-tl-list > li { grid-template-columns: 6.5rem minmax(0, 1fr); }
+.ds-tl-stack .ds-ev-card { grid-column: 2; }
+.ds-tl-stack .ds-ev-lane { position: static; display: block; width: auto; height: auto; clip-path: none; font: 0.75rem var(--f-mono); color: var(--term); }
+@media (max-width: 640px) {
+  .ds-tl-lanes { display: none !important; }
+  .ds-tl-list { border-inline-start: 2px solid var(--rule); padding-inline-start: 12px; }
+  .ds-tl-list > li { display: block; }
+  .ds-ev-date { padding: 0 0 3px; }
+  .ds-ev-dur { display: inline; margin-inline-start: 8px; }
+  .ds-ev-lane { position: static; display: block; width: auto; height: auto; clip-path: none; font: 0.75rem var(--f-mono); color: var(--term); }
+}
+
+/* ---------- argument maps ---------- */
+.ds-argmap { margin: 26px 0; }
+.ds-am-tree, .ds-am-tree ul { list-style: none; margin: 0; padding: 0; }
+.ds-am-tree li { margin: 0; }
+.ds-am-card { padding: 9px 12px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius-sm); overflow-wrap: break-word; }
+.ds-am-card p { margin: 0; line-height: 1.45; }
+.ds-am-type { font: 650 0.75rem var(--f-mono); text-transform: uppercase; letter-spacing: 0.04em; color: var(--term); margin-bottom: 3px !important; }
+.ds-am-rel { color: var(--muted); font-weight: 400; }
+.ds-am-note, .ds-am-source { font-size: 0.88rem; color: var(--muted); margin-top: 4px !important; }
+.ds-am-claim > .ds-am-card { border: 2px solid var(--term); }
+.ds-am-objection > .ds-am-card { border-style: dashed; border-color: var(--warn-edge); }
+.ds-am-objection > .ds-am-card .ds-am-type { color: var(--warn-ink); }
+.ds-am-rebuttal > .ds-am-card { border-style: dotted; border-width: 2px; }
+.ds-am-tree details > summary { cursor: pointer; font: 600 0.75rem var(--f-display); color: var(--muted); padding: 5px 0 5px 4px; }
+.ds-am-tree ul { margin-inline-start: 8px; }
+.ds-am-tree ul > li { position: relative; padding: 0 0 10px 20px; }
+/* connectors: a trunk down the siblings and a stub to each card, drawn in the child's line style */
+.ds-am-tree ul > li::before { content: ""; position: absolute; left: 0; top: -2px; width: 16px; height: 22px; border-left: 2px solid var(--muted); border-bottom: 2px solid var(--muted); }
+.ds-am-tree ul > li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 20px; bottom: 0; border-left: 2px solid var(--muted); }
+.ds-am-tree ul > li.ds-line-dashed::before { border-bottom-style: dashed; }
+.ds-am-tree ul > li.ds-line-dotted::before { border-bottom-style: dotted; }
+.ds-am-tree ul > li.ds-line-double::before { border-bottom: 4px double var(--muted); }
+@media (max-width: 480px) { .ds-am-tree ul { margin-inline-start: 0; } .ds-am-tree ul > li { padding-inline-start: 14px; } .ds-am-tree ul > li::before { width: 11px; } }
+
+/* ---------- positions table: an ordinary table.t whose first column stays put ---------- */
+.ds-positions { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.ds-positions table.t { display: table; overflow: visible; width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
+.ds-positions table.t caption { text-align: start; padding: 8px 12px; font: 650 0.9rem var(--f-display); }
+.ds-positions table.t th, .ds-positions table.t td { min-width: 12rem; }
+.ds-positions table.t tbody tr:last-child > * { border-bottom: 0; }
+.ds-positions table.t tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--surface); border-inline-end: 1px solid var(--rule); min-width: 7.5rem; max-width: 10rem; }
+.ds-positions table.t tbody th { text-transform: none; letter-spacing: 0; font: 650 0.85rem/1.4 var(--f-display); color: var(--ink); }
+
+/* ---------- citations, footnotes, references ---------- */
+.ds-cite, .ds-cite a { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--term) 40%, transparent); }
+a.ds-cite:hover, .ds-cite a:hover { text-decoration-color: var(--term); }
+.ds-fnref a { text-decoration: none; font: 650 0.75rem var(--f-mono); padding: 0 2px; }
+.ds-footnotes, .ds-references { margin-top: 28px; padding-top: 4px; border-top: 1px solid var(--rule); font-size: 0.93rem; }
+.ds-footnotes h3, .ds-references h3 { margin-top: 12px; font-size: 1rem; }
+.ds-footnotes ol, .ds-reflist { padding-inline-start: 2.2em; overflow-wrap: anywhere; }
+.ds-footnotes li, .ds-reflist li { margin-bottom: 8px; scroll-margin-top: 80px; }
+.ds-footnotes li:target, .ds-reflist li:target { background: var(--term-soft); }
+ul.ds-reflist { list-style: none; padding-inline-start: 0; }
+ul.ds-reflist li { padding-inline-start: 2em; text-indent: -2em; }
+ol.ds-numbered li::marker { content: "[" counter(list-item) "]  "; font: 0.8rem var(--f-mono); }
+.ds-citedon { display: block; font-size: 0.85em; color: var(--muted); }
+.ds-allrefs { font: 0.85rem var(--f-display); }
+
+@media print {
+  .ds-bar, .ds-export, .ds-response, .ds-privacy, .ds-passage-bar, .ds-tl-filter, .ds-allrefs, .ds-fnback { display: none !important; }
+  .ds-prompt, .ds-note, .ds-ev, .ds-am-card { break-inside: avoid; }
+  .ds-print { display: block; white-space: pre-wrap; overflow-wrap: break-word; }
+  .ds-print.ds-blank { height: 9em; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+  .ds-print.ds-blank.ds-noblank { display: none; }
+  .ds-js .ds-note:not(.ds-open) { display: block; }
+  .ds-anchor[aria-expanded="true"] { background: none; }
+  .ds-tl-list > li.ds-off { display: grid; }
+  .ds-positions { overflow: visible; }
+  .ds-positions table.t { font-size: 0.8em; }
+  .ds-positions table.t th, .ds-positions table.t td { min-width: 0; }
+  .ds-positions table.t tr > :first-child { position: static; }
+}

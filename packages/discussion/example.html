@@ -1,0 +1,142 @@
+<section class="note" id="ds-prompts">
+  <h2><span class="n">01</span> Discussion prompts</h2>
+  <p>A town is deciding whether to close its market street to cars on Saturdays. One survey of a
+  similar street found that shoppers stayed longer once traffic left <a class="ds-cite" data-ref="harbour-survey" data-page="41"></a>,
+  but a later count disagreed about who those shoppers were <a class="ds-cite" data-ref="square-count"></a>.<span class="ds-fn">Both works
+  are invented for this demonstration.</span></p>
+  <div class="ds-prompt" data-id="ds-demo-street">
+    <p class="ds-q">Who gains and who loses if the market street closes on Saturdays?</p>
+    <div class="ds-context"><p>The baker wants the closure. The owner of the hardware shop says
+    customers cannot carry paint to a car park two streets away.</p></div>
+    <ul class="ds-followups">
+      <li>What would you measure before deciding?</li>
+      <li>Which answer would change your mind?</li>
+    </ul>
+  </div>
+  <div class="ds-prompt" data-id="ds-demo-promise" data-rows="3">
+    <p class="ds-q">Is a promise still binding if the only person who heard it has forgotten it?</p>
+  </div>
+</section>
+
+<section class="note" id="ds-reading">
+  <h2><span class="n">02</span> Close reading</h2>
+  <p>Select an underlined phrase or its number to open the note.</p>
+  <figure class="ds-passage" data-kind="verse">
+    <figcaption>The lamp on the pier</figcaption>
+    <div class="ds-col" lang="en">
+      <p>The lamp at the end of the pier stays lit</p>
+      <p>though no boat is <span class="ds-anchor" data-note="due">due</span> tonight;</p>
+      <p>it throws a plate of yellow on the water</p>
+      <p>and the water will not keep it.</p>
+      <p class="ds-break">My father wound the clock on Sundays,</p>
+      <p>even the week it stopped for good,</p>
+      <p>turning the key with the same small frown</p>
+      <p>as if the hour were listening.</p>
+      <p class="ds-break">Some things we do <span class="ds-anchor" data-note="for">for no one</span>,</p>
+      <p>and do them carefully.</p>
+      <p>The tide comes in, the tide goes out;</p>
+      <p>the lamp has not been told.</p>
+    </div>
+    <div class="ds-notes">
+      <div class="ds-note" data-note="due"><p>“Due” is the language of timetables, and also of debts.</p></div>
+      <div class="ds-note" data-note="for"><p>The only line that states an idea outright. Compare the two images before it.</p></div>
+      <div class="ds-note" data-line="6"><p>The clock and the lamp are the same gesture, one indoors and one out.</p></div>
+    </div>
+  </figure>
+
+  <figure class="ds-passage">
+    <figcaption>A notice at a ford, in two languages</figcaption>
+    <div class="ds-col" lang="fr">
+      <p>Ici la rivière se traverse à pied en été.</p>
+      <p>Quand la pierre blanche est <span class="ds-anchor" data-note="stone">couverte</span>, n’entrez pas dans l’eau.</p>
+    </div>
+    <div class="ds-col" lang="en">
+      <p>Here the river is crossed on foot in summer.</p>
+      <p>When the white stone is covered, do not enter the water.</p>
+    </div>
+    <div class="ds-notes">
+      <div class="ds-note" data-note="stone" lang="en"><p>A measure anyone can read: no numbers, no gauge.</p></div>
+    </div>
+  </figure>
+
+  <figure class="ds-passage">
+    <figcaption>Right-to-left original beside its translation</figcaption>
+    <div class="ds-col" lang="he" dir="rtl">
+      <p>הספר פתוח על השולחן.</p>
+      <p>החלון סגור, והאור <span class="ds-anchor" data-note="light">קטן</span>.</p>
+    </div>
+    <div class="ds-col" lang="en">
+      <p>The book is open on the table.</p>
+      <p>The window is shut, and the light is small.</p>
+    </div>
+    <div class="ds-notes">
+      <div class="ds-note" data-note="light" lang="en"><p>The adjective means “small”; a freer version might say “faint”.</p></div>
+    </div>
+  </figure>
+</section>
+
+<section class="note" id="ds-time">
+  <h2><span class="n">03</span> Timelines</h2>
+  <p>Dashed cards are approximate dates; a double edge marks something that lasted. <a class="ds-cite" data-ref="two-wheels" data-mode="narrative"></a>
+  is the invented source for this outline.</p>
+  <div class="ds-timeline">
+    <script type="application/json">
+    {
+      "label": "Outline history of the bicycle",
+      "lanes": [{"id": "design", "label": "Design"}, {"id": "use", "label": "Use"}],
+      "events": [
+        {"date": "c. 3500 BCE", "title": "Early wheels", "text": "Solid wheels appear on carts.", "lane": "design"},
+        {"date": "1817", "title": "Running machine", "text": "Two wheels in line, pushed along with the feet.", "lane": "design"},
+        {"date": "1860", "approx": true, "title": "Pedals on the front wheel", "lane": "design"},
+        {"date": "1870", "end": "1885", "approx": true, "title": "High-wheelers", "text": "A large front wheel gives more distance per turn.", "lane": "use"},
+        {"date": "1885", "title": "Rear chain drive", "text": "Two wheels of similar size and a chain.", "lane": "design"},
+        {"date": "1890", "end": "1899", "title": "Cycling boom", "text": "Cheap enough for daily travel.", "lane": "use"}
+      ]
+    }
+    </script>
+  </div>
+</section>
+
+<section class="note" id="ds-arguments">
+  <h2><span class="n">04</span> Argument map</h2>
+  <div class="ds-argmap">
+    <script type="application/json">
+    {
+      "label": "Should you keep a promise nobody remembers?",
+      "claim": {"type": "claim", "text": "A forgotten promise still binds the person who made it.", "children": [
+        {"type": "reason", "text": "The obligation was created by making the promise, not by being remembered.", "children": [
+          {"type": "objection", "text": "A duty that no one can claim has no one it is owed to.", "children": [
+            {"type": "rebuttal", "text": "The person still exists and would want it kept if reminded."}
+          ]}
+        ]},
+        {"type": "reason", "text": "Keeping only the promises that are watched makes a promiser unreliable."},
+        {"type": "objection", "text": "Circumstances may have changed so much that keeping it helps nobody.", "note": "This challenges the claim directly, not one of its reasons."}
+      ]}
+    }
+    </script>
+  </div>
+</section>
+
+<section class="note" id="ds-compare">
+  <h2><span class="n">05</span> Positions compared</h2>
+  <p>Three invented speakers at the town meeting, side by side. The first column stays in view
+  while the table scrolls.</p>
+  <div class="tablewrap ds-positions">
+    <table class="t">
+      <caption>The Saturday closure</caption>
+      <thead><tr><th scope="col">Speaker</th><th scope="col">Should the street close?</th><th scope="col">What matters most?</th><th scope="col">What would change their view?</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The baker</th><td>Yes, every Saturday.</td><td>People lingering.</td><td>Fewer customers after a trial month.</td></tr>
+        <tr><th scope="row">The hardware shop owner</th><td>No.</td><td>Heavy goods reaching cars.</td><td>A loading bay at the end of the street.</td></tr>
+        <tr><th scope="row">The bus driver</th><td>Only if the route is kept.</td><td>Reliable timetables.</td><td>A tested diversion.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="note" id="ds-sources" data-no-review>
+  <h2><span class="n">06</span> Sources</h2>
+  <p>Citations above link here. <a class="ds-cite" data-ref="promise"></a></p>
+  <!-- footnotes -->
+  <!-- references -->
+</section>

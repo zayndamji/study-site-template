@@ -72,6 +72,7 @@ all come from the page list.
 | `growth-chart` | Growth curves and operation counts on linear or log axes, with a best-fit curve |
 | `answer-check` | Numeric answers with tolerance and units, short text, select-all, ordering, matching and saved written answers |
 | `bits-registers` | Bits and fields, floating point, fixed-width arithmetic, bytes in memory, and registers stepped through a listing |
+| `discussion` | Discussion prompts, close reading with notes, timelines, argument maps, position tables, citations and bibliographies |
 | `page-search` | The home page search also looks inside pages and links to matching sections |
 | `home-progress` | Review meters on the home page |
 | `resume-link` | "Continue: …" link to the last page read |

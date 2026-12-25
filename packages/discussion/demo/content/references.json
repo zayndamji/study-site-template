@@ -1,0 +1,37 @@
+{
+  "$comment": "Invented works for demonstration.",
+  "harbour-survey": {
+    "type": "book",
+    "authors": ["Vellacott, Nerin"],
+    "year": 1987,
+    "title": "Streets that people use: a survey of one harbour town",
+    "place": "Aldmouth",
+    "publisher": "Quayside Press"
+  },
+  "square-count": {
+    "type": "article",
+    "authors": ["Ostrander, Pim", "Quillfeather, Ada"],
+    "year": 2004,
+    "title": "Counting feet in a market square",
+    "container": "Journal of Small Places",
+    "volume": "12",
+    "issue": "3",
+    "pages": "201–219"
+  },
+  "two-wheels": {
+    "type": "chapter",
+    "authors": ["Brackenridge, Tove"],
+    "editors": ["Marlow, Idris"],
+    "year": 1996,
+    "title": "Before the chain",
+    "container": "Essays on getting about",
+    "publisher": "Lantern Books",
+    "pages": "33–58"
+  },
+  "promise": {
+    "type": "other",
+    "authors": ["Halloran, Jude"],
+    "title": "A promise to nobody",
+    "publisher": "Privately printed"
+  }
+}
