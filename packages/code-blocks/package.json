@@ -32,6 +32,10 @@
       "default": "{title}",
       "description": "Caption above a block with data-title; {title} is replaced by the attribute's value."
     },
+    "prompts": {
+      "default": ["(gdb)", ">>>"],
+      "description": "Console blocks: prompts recognised besides $, % and user@host. One ending in $, # or % starts a shell command; after any other the rest of the line is left plain. \"...\" continues a >>> line by itself. A block adds its own with data-prompts=\"#|sql>\"."
+    },
     "markLabel": {
       "default": "marked line",
       "description": "Accessible note read on a marked line (data-mark)."

@@ -6,7 +6,7 @@
    The source text is read as plain text (write &lt; &gt; &amp; as usual) and re-rendered with
    <span class="cb-kw|cb-ty|cb-str|cb-num|cb-com|cb-pre|cb-fn|…"> tokens, one .cb-line per line.
    API: Study.code = { highlight(text, lang) → HTML, lines(text, lang, {mark}) → HTML,
-                       tokens(text, lang), render(preElement), tidy(text), register(name, def),
+                       tokens(text, lang, {prompts}), render(preElement), tidy(text), register(name, def),
                        languages, aliases, lang(name) }
 
    Each language is a table entry (SPECS). The tokenizer walks the text once and, at each
@@ -138,10 +138,23 @@
   };
   const SH = { generic: false, newline: (c) => { if (c.text[c.i - 2] !== '\\') c.st.args = false; }, pre: shellRules(true, () => true) };
   // console: only lines that start with a prompt (and their "\" continuations) are commands
+  // other prompts (options.prompts, data-prompts): one ending in $ # or % starts a shell command;
+  // after any other ("(gdb)", ">>>") the rest of the line is left plain
+  const otherPrompt = (c) => {
+    if (!bol(c) || c.st.cmdLine || c.st.plain) return 0;
+    const all = c.prompts.concat(c.st.python ? ['...'] : []);
+    const hit = all.find((p) => c.text.startsWith(p, c.i) && /^[ \t\r\n]?$/.test(c.text.charAt(c.i + p.length)));
+    if (!hit) return 0;
+    if (/[$#%]$/.test(hit)) { c.st.cmdLine = true; c.st.args = false; } else c.st.plain = true;
+    c.st.python = hit === '>>>' || (hit === '...' && c.st.python);
+    return hit.length;
+  };
   const CONSOLE = {
     generic: false,
-    newline: (c) => { c.st.cmdLine = !!c.st.cmdLine && c.text[c.i - 2] === '\\'; if (!c.st.cmdLine) c.st.args = false; },
+    newline: (c) => { c.st.cmdLine = !!c.st.cmdLine && c.text[c.i - 2] === '\\'; c.st.plain = false; if (!c.st.cmdLine) c.st.args = false; },
     pre: [
+      { len: otherPrompt, cls: 'cb-pre' },
+      R('[^\\n]+', '', (c) => c.st.plain),
       R('(?:\\([\\w.-]+\\) )?(?:[\\w.-]+@[\\w.-]+(?::[^\\s$#%]*)?[$#%]|\\$|%)(?=[ \\t]|$)', (x, c) => { c.st.cmdLine = true; c.st.args = false; return 'cb-pre'; }, (c) => bol(c) && !c.st.cmdLine),
       R('>(?= )', 'cb-pre', (c) => bol(c) && c.st.cmdLine),
       R('[^\\n]+', '', (c) => !c.st.cmdLine),
@@ -380,11 +393,11 @@
   const BLANK = /[ \t\r]+/y;
 
   /** Split text into [cls, text] tokens (cls '' = plain). The texts always join back to `text`. */
-  function tokens(text, lang) {
+  function tokens(text, lang, opts) {
     const L = grammar(lang);
     if (!L) return [['', text]];
     const out = [];
-    const c = { text, i: 0, bol: true, prev: null, st: {} };
+    const c = { text, i: 0, bol: true, prev: null, st: {}, prompts: promptList(opts && opts.prompts) };
     const push = (cls, s) => {
       if (!s) return;
       const last = out[out.length - 1];
@@ -425,6 +438,12 @@
     return out;
   }
 
+  /** The extra console prompts: the option's plus a block's own ("a|b"), longest first. */
+  function promptList(more) {
+    return [].concat(O.prompts || [], String(more || '').split('|')).map((p) => String(p).trim()).filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+  }
+
   const span = ([cls, s]) => (cls ? '<span class="' + cls + '">' + esc(s) + '</span>' : esc(s));
 
   /** Highlighted HTML for a fragment (no line wrappers). */
@@ -447,7 +466,7 @@
   function lines(text, lang, opts) {
     const mark = opts && opts.mark instanceof Set ? opts.mark : parseMarks(opts && opts.mark);
     const rows = [[]];
-    tokens(text, lang).forEach(([c, s]) => {
+    tokens(text, lang, opts).forEach(([c, s]) => {
       s.split('\n').forEach((piece, k) => { if (k) rows.push([]); if (piece) rows[rows.length - 1].push([c, piece]); });
     });
     if (rows.length > 1 && rows[rows.length - 1].length === 0) rows.pop();
@@ -481,7 +500,7 @@
     pre.classList.add('cb');
     if (numbered) pre.classList.add('cb-numbered');
     const inner = code || document.createElement('code');
-    inner.innerHTML = lines(src, lang, { mark: pre.dataset.mark });
+    inner.innerHTML = lines(src, lang, { mark: pre.dataset.mark, prompts: pre.dataset.prompts });
     if (!code) { pre.textContent = ''; pre.appendChild(inner); }
     if (pre.dataset.title && !(pre.parentElement && pre.parentElement.classList.contains('cb-figure'))) {
       const fig = document.createElement('figure');

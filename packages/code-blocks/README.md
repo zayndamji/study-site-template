@@ -20,6 +20,7 @@ block's plain text, so the source stays readable and copy-paste gives the origin
 | `inline` | `false` | Also colour inline `<code>` without a language, in `defaultLang` |
 | `types` | `[]` | Extra identifiers to colour as type names (capitalised identifiers already are) |
 | `titleLabel` | `"{title}"` | Caption text for `data-title` |
+| `prompts` | `["(gdb)", ">>>"]` | Console prompts besides `$`, `%` and `user@host` |
 | `markLabel` | `"marked line"` | Screen-reader note on a marked line |
 | `languages` | `{}` | Languages to add, or extra keywords for known ones (see below) |
 
@@ -34,7 +35,7 @@ block's plain text, so the source stays readable and copy-paste gives the origin
 | `rust`, `go`, `swift`, `kotlin`, `haskell` | `rs`; `golang`; `kt` `kts`; `hs` | |
 | `asm` | `s` `assembly` `nasm` `gas` `x86` `arm` `riscv` `mips` | AT&T, Intel and ARM / RISC operands; disassembler address and byte columns |
 | `bash` | `sh` `shell` `zsh` | |
-| `console` | `terminal` `shell-session` `shellsession` | lines starting with `$ ` (or `user@host:~$ `) and their `\` continuations are commands; the rest is output |
+| `console` | `terminal` `shell-session` `shellsession` | lines starting with `$ ` (or `user@host:~$ `) and their `\` continuations are commands; the rest is output. Other prompts: see below |
 | `makefile` | `make` `mk` | |
 | `sql`, `r` | | SQL keywords in either case |
 | `matlab` | `m` `octave` | `'` after a name or bracket is the transpose, otherwise it opens a string |
@@ -43,6 +44,11 @@ block's plain text, so the source stays readable and copy-paste gives the origin
 | `json`, `html`, `css` | `jsonc`; `xml` `htm` `svg` | script and style contents inside markup are not coloured separately |
 | `diff` | `patch` | added and removed lines (the `+` / `-` stays, so colour is not the only signal) |
 | `text` | `plain` `none` | no colours, but marks, numbers and captions still work |
+
+In a `console` block, `(gdb)` and `>>>` (with `...` continuations) are prompts too, and the rest of such a
+line is left plain. Others are added with the `prompts` option or per block, separated by `|`: a root
+shell is `<pre data-lang="console" data-prompts="#">`. A prompt ending in `$`, `#` or `%` starts a shell
+command. `#` is not one by default, because output often has lines that start with it.
 
 The highlighter is a light one: it colours tokens and does not parse, so unusual constructs
 (heredocs, string interpolation, nested generics of quotes) may be coloured simply.
@@ -99,7 +105,7 @@ Colours are the custom properties `--cb-kw --cb-ty --cb-str --cb-num --cb-com --
 
 ## JavaScript API
 `Study.code`:
-- `highlight(text, lang)` → HTML with token spans; `lines(text, lang, {mark})` → HTML with one
+- `tokens` and `lines` also take `{prompts: "a|b"}`; `highlight(text, lang)` → HTML with token spans; `lines(text, lang, {mark})` → HTML with one
   `<span class="cb-line" data-line="n">` per line (`mark`: `"2,4-5"` or a Set of line numbers);
 - `render(pre)` (for blocks a script adds; `Study.enhance(el)` also works), `tidy(text)` (strip the
   common indent), `tokens(text, lang)` → `[[class, text], …]` (the texts join back to the input),

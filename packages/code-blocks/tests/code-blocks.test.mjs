@@ -148,3 +148,13 @@ test('build.py knows the same languages and aliases', () => {
   assert.deepEqual(py[0].sort(), Array.from(code.languages).sort());
   assert.deepEqual(py[1], { ...code.aliases });
 });
+
+test('console: debugger and interpreter prompts, and prompts a block adds', () => {
+  const api = load({ prompts: ['(gdb)', '>>>'] });
+  assert.deepEqual(marks('(gdb) print x\n$1 = 2', 'console', api), ['pre:(gdb)']);
+  assert.deepEqual(marks('>>> for i in r:\n...     pass\n... done', 'console', api), ['pre:>>>', 'pre:...', 'pre:...']);
+  assert.deepEqual(marks('... loading', 'console', api), []);
+  assert.deepEqual(marks('# a comment in the output', 'console', api), []);
+  const root = Array.from(api.tokens('# apt update', 'console', { prompts: '#' })).filter(([c]) => c);
+  assert.deepEqual(root.map((t) => t[1]), ['#', 'apt']);
+});
