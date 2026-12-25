@@ -11,6 +11,7 @@
   "options": {
     "attempts": { "default": 3, "description": "Checks allowed before the expected answer is shown; 0 = unlimited. A widget overrides it with data-attempts." },
     "showExpected": { "default": "end", "description": "When the expected lines appear next to the reader's: \"end\" (after the last allowed check, or on Show answer) or \"wrong\" (after every wrong check). A widget overrides it with data-show-expected." },
+    "dedent": { "default": "auto", "description": "How indentation is removed from the expected output: \"auto\" (the markup's indentation only, so printed leading spaces stay), \"true\" (all common indentation) or \"false\" (keep it as written). A widget overrides it with data-dedent." },
     "trimTrailing": { "default": true, "description": "Ignore spaces and tabs at the end of each line. A widget overrides it with data-trim-trailing=\"true|false\"." },
     "trimLeading": { "default": false, "description": "Ignore spaces and tabs at the start of each line (indentation). Override: data-trim-leading." },
     "collapseSpaces": { "default": false, "description": "Treat any run of spaces and tabs inside a line as one space. Override: data-collapse-spaces." },

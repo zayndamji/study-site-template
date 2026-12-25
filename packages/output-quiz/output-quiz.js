@@ -5,7 +5,7 @@
            <pre> listing, a script.oq-expected (type text/plain) with the expected output,
            and an optional template.oq-explain shown once the widget is settled.
    State is saved per data-id under the store key "oq:<id>".
-   API: Study.outputQuiz = { compare, compareValue, prepare, tidy, settings, mount, key }
+   API: Study.outputQuiz = { compare, compareValue, prepare, tidy, dedent, settings, mount, key }
    Events: 'oq:check' on every check; core 'quiz:answer' once a widget is settled.
    ========================================================================== */
 (function () {
@@ -25,6 +25,36 @@
     return s;
   }
 
+  /**
+   * The expected output with the markup's indentation removed, keeping leading spaces that are output.
+   * mode "auto": `tag` is the indentation of the <script> tag and `parent` of the widget's <div>; markup
+   * indentation is the tag's plus whole indent steps (tag − parent, else 2). Lines written further left
+   * than the tag are taken exactly as written. "true": strip all common indentation. "false": none.
+   * → { text, also: [other readings, any of which is accepted] }
+   */
+  function dedent(raw, mode, tag, parent) {
+    const lines = String(raw || '').replace(/\r\n?/g, '\n').replace(/^[ \t]*\n/, '').replace(/\n[ \t]*$/, '').split('\n');
+    const ind = lines.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length);
+    const k = ind.length ? Math.min(...ind) : 0;
+    const strip = (n) => lines.map((l) => l.slice(n)).join('\n');
+    if (mode === 'false') return { text: strip(0), also: [] };
+    if (mode === 'true') return { text: strip(k), also: [] };
+    tag = tag || 0;
+    if (k < tag) return { text: strip(0), also: [] };
+    const step = tag > (parent || 0) ? tag - (parent || 0) : 2;
+    const main = tag + Math.floor((k - tag) / step) * step;
+    const also = [];
+    for (let n = tag; n <= Math.min(k, tag + 16); n++) if (n !== main) also.push(strip(n));
+    return { text: strip(main), also };
+  }
+
+  /** Spaces before an element on its own line in the source. */
+  function indentOf(node) {
+    const before = node && node.previousSibling;
+    const m = before && before.nodeType === 3 ? /\n([ \t]*)$/.exec(before.textContent) : null;
+    return m ? m[1].length : 0;
+  }
+
   const BOOL = { trimTrailing: true, trimLeading: false, collapseSpaces: false, ignoreBlankLines: false, caseSensitive: true };
   const dataName = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 
@@ -41,6 +71,8 @@
     s.attempts = isFinite(att) && att > 0 ? att : 0;
     s.showExpected = (ds.showExpected || b.showExpected) === 'wrong' ? 'wrong' : 'end';
     s.mode = (ds.mode || b.mode) === 'value' ? 'value' : 'output';
+    const dd = String(ds.dedent !== undefined ? ds.dedent : b.dedent);
+    s.dedent = dd === 'true' || dd === 'false' ? dd : 'auto';
     const rows = parseInt(ds.rows !== undefined ? ds.rows : b.rows, 10);
     s.rows = isFinite(rows) && rows > 0 ? rows : 4;
     return s;
@@ -108,9 +140,17 @@
     const s = settings(host);
     const value = s.mode === 'value';
     const exEl = host.querySelector('script.oq-expected');
-    const expected = exEl ? (value ? exEl.textContent : tidy(exEl.textContent)) : (host.dataset.expected || '');
+    const read = exEl && !value ? dedent(exEl.textContent, s.dedent, indentOf(exEl), indentOf(host)) : null;
+    const expected = read ? read.text : exEl ? exEl.textContent : (host.dataset.expected || '');
     const explain = host.querySelector('template.oq-explain');
-    const cmp = (given) => (value ? compareValue(expected, given, s) : compare(expected, given, s));
+    const cmp = (given) => {
+      if (value) return compareValue(expected, given, s);
+      const res = compare(expected, given, s);
+      if (res.ok || !read) return res;
+      // where markup indentation and printed spaces cannot be told apart, accept either reading
+      for (const other of read.also) { const r = compare(other, given, s); if (r.ok) return r; }
+      return res;
+    };
 
     // the listing: code-blocks usually rendered it already; give a language-less block one
     const pre = host.querySelector('pre');
@@ -240,7 +280,7 @@
     render();
   }
 
-  Study.outputQuiz = { compare, compareValue, prepare, tidy, settings, mount, key };
+  Study.outputQuiz = { compare, compareValue, prepare, tidy, dedent, settings, mount, key };
   Study.define('output-quiz', {
     enhance(root) { Study.$$(root, '.oq').forEach(mount); },
   });

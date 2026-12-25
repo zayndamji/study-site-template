@@ -1,4 +1,5 @@
 """output-quiz build hooks: check that every widget has a site-unique data-id, a listing and an expected answer."""
+import re
 from html.parser import HTMLParser
 
 
@@ -29,7 +30,8 @@ class _Scan(HTMLParser):
             if 'quiz' in cls and 'widget' in cls and a.get('data-id'):
                 self.quiz_ids.append(a.get('data-id'))
             if 'oq' in cls:
-                w = {'id': a.get('data-id'), 'line': self.getpos()[0], 'pre': False,
+                w = {'id': a.get('data-id'), 'line': self.getpos()[0], 'pre': False, 'col': self.getpos()[1],
+                     'dedent': a.get('data-dedent'), 'tag': None,
                      'expected': a.get('data-expected'), 'value': a.get('data-mode') == 'value'}
                 self.widgets.append(w)
                 self._open.append([w, 0])
@@ -43,6 +45,7 @@ class _Scan(HTMLParser):
             w['pre'] = True
         elif tag == 'script' and 'oq-expected' in cls:
             w['expected'] = (w['expected'] or '')
+            w['tag'] = self.getpos()[1]
             self._expected = w
 
     def handle_endtag(self, tag):
@@ -62,6 +65,20 @@ class _Scan(HTMLParser):
     def handle_data(self, data):
         if self._expected is not None:
             self._expected['expected'] += data
+
+
+def shown_lines(raw, mode, tag, parent):
+    """The expected lines as the browser shows them (dedent in output-quiz.js)."""
+    s = re.sub(r'\r\n?', '\n', raw)
+    rows = re.sub(r'\n[ \t]*\Z', '', re.sub(r'\A[ \t]*\n', '', s)).split('\n')
+    indents = [len(re.match(r'[ \t]*', r).group(0)) for r in rows if r.strip()]
+    k = min(indents) if indents else 0
+    if mode == 'false' or (mode != 'true' and k < tag):
+        return rows
+    if mode != 'true':
+        step = tag - parent if tag > parent else 2
+        k = tag + (k - tag) // step * step
+    return [r[k:] for r in rows]
 
 
 def check(ctx, opts, outputs):
@@ -96,4 +113,12 @@ def check(ctx, opts, outputs):
                 problems.append(f'{where} {name} has no expected answer (<script type="text/plain" class="oq-expected"> or data-expected)')
             elif w['value'] and not w['expected'].strip():
                 problems.append(f'{where} {name} (value mode) has an empty expected value')
+            mode = w['dedent'] or str((opts or {}).get('dedent', 'auto')).lower()
+            if w['dedent'] not in (None, 'auto', 'true', 'false'):
+                problems.append(f'{where} {name}: data-dedent must be "auto", "true" or "false"')
+            elif mode != 'false' and not w['value'] and w['tag'] is not None and ctx is not None:
+                rows = [r for r in shown_lines(w['expected'], mode, w['tag'], w['col']) if r.strip()]
+                if rows and all(r[0] in ' \t' for r in rows):
+                    ctx.warn(f'{where} {name}: every expected line starts with a space; if the program prints them, '
+                             'write the lines at the left margin and set data-dedent="false"')
     return problems

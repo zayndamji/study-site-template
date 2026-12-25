@@ -22,6 +22,7 @@ count core quiz answers count these too.
 |---|---|---|
 | `attempts` | `3` | Checks before the answer is shown; `0` = unlimited |
 | `showExpected` | `"end"` | `"end"`: expected lines appear after the last try or Show answer; `"wrong"`: after every wrong check |
+| `dedent` | `"auto"` | How indentation is removed from the expected block: `"auto"`, `"true"`, `"false"` (see Markup) |
 | `trimTrailing` | `true` | Ignore spaces and tabs at the end of lines |
 | `trimLeading` | `false` | Ignore indentation at the start of lines |
 | `collapseSpaces` | `false` | Treat runs of spaces and tabs as one space |
@@ -47,7 +48,8 @@ count core quiz answers count these too.
 
 Every comparison option and `attempts`, `showExpected`, `rows` can be set per widget with a data
 attribute: `data-attempts="0"`, `data-show-expected="wrong"`, `data-trim-trailing="false"`,
-`data-trim-leading`, `data-collapse-spaces`, `data-ignore-blank-lines`, `data-case-sensitive`, `data-rows`.
+`data-trim-leading`, `data-collapse-spaces`, `data-ignore-blank-lines`, `data-case-sensitive`, `data-rows`,
+`data-dedent`.
 
 ## Markup
 ```html
@@ -73,7 +75,12 @@ attribute: `data-attempts="0"`, `data-show-expected="wrong"`, `data-trim-trailin
   repeat a core quiz id); `check` enforces it, and that every widget has a `<pre>` and an expected answer.
 - The `<pre>` takes every `code-blocks` attribute (`data-lang`, `data-mark`, `data-title`, `data-numbers`).
 - The expected block is plain text: write `<` and `&` as they are (no entities), but never `</script`.
-  As with code blocks, a common indent and the first and last blank lines are removed.
+  The first and last blank lines are removed, and so is the markup's indentation.
+- **Leading spaces that are output** (right-aligned columns): with `data-dedent="auto"` the indentation
+  removed is that of the `<script>` tag plus whole indent steps, so `%3d` padding stays; lines written
+  further left than the tag are kept exactly. Where the two readings cannot be told apart, an answer
+  matching either is accepted. For full control write the lines at the left margin with
+  `data-dedent="false"`. `study.py check` warns when every expected line starts with a space.
 - **Value mode** (`data-mode="value"`): each non-blank line of the expected block is one accepted
   answer; both sides are trimmed before comparing.
 - `template.oq-explain` (optional) is shown once the widget is settled: right, out of tries, or answer shown.
@@ -89,6 +96,7 @@ Saved state: store key `oq:<id>` → `{ text, tries, status, checked }` (`status
 - `compareValue(expected, given, settings)` → the same shape with one row, plus `accepted`;
 - `prepare(text, settings)` → `[{text, key}]` (lines as shown and as compared);
 - `settings(host, base?)` → the comparison settings of a widget (options, then data attributes);
+- `dedent(raw, mode, tagIndent, widgetIndent)` → `{text, also}`;
 - `tidy(text)`, `mount(host)` (for widgets added later; `Study.enhance(el)` also works), `key(id)`.
 
 Events: `Study.on('oq:check', ({id, tries, correct, right, total}) => …)` on every check, and the core
